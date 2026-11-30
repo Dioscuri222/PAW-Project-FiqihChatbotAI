@@ -6,6 +6,14 @@ const ProdukModel = {
     const result = await db.query('SELECT * FROM produk');
     return result.rows;
   },
+  async search(kataKunci) {
+    const pola = `%${String(kataKunci || '').trim()}%`;
+    const result = await db.query(
+      'SELECT * FROM produk WHERE nama ILIKE $1 OR kategori ILIKE $1 OR penulis ILIKE $1 OR deskripsi ILIKE $1 ORDER BY id ASC',
+      [pola]
+    );
+    return result.rows;
+  },
   async getById(id) {
     const result = await db.query('SELECT * FROM produk WHERE id = $1', [id]);
     return result.rows[0];

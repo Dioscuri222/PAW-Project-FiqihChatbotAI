@@ -1,5 +1,6 @@
 const ProdukModel = require('../models/produkModel');
 const config = require('../config');
+const { sanitasiTeks } = require('../middlewares/validateProduk');
 
 exports.status = (req, res) => {
   res.json({
@@ -15,7 +16,8 @@ exports.status = (req, res) => {
 
 exports.produk = async (req, res) => {
   try {
-    const data = await ProdukModel.getAll();
+    const q = sanitasiTeks(req.query && req.query.q).slice(0, 100);
+    const data = q ? await ProdukModel.search(q) : await ProdukModel.getAll();
     if (req.query.format === 'array') return res.json(data);
     res.json({ sukses: true, jumlah: data.length, data });
   } catch (err) {
