@@ -1,0 +1,137 @@
+<%- include('partials/head', { judul: judul }) %>
+<%- include('partials/navbar') %>
+
+<main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+  <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+    <span class="text-xs font-semibold uppercase tracking-wider text-emeraldFiqih-700">Praktikum Keamanan Web — Week 12</span>
+    <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Lab Sanitasi Input &amp; Perbandingan HTML Escaping</h1>
+    <p class="text-sm text-slate-600 mt-1">
+      Halaman lokal ini digunakan untuk membandingkan data sebelum/sesudah sanitasi serta perilaku tag EJS
+      <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">&lt;%= %&gt;</code> (auto-escape) dan
+      <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">&lt;%- %&gt;</code> (raw HTML).
+    </p>
+  </section>
+
+  <!-- 1. Uji Sanitasi Input -->
+  <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900">1. Pengujian Sanitasi Input (Before vs After)</h2>
+      <p class="text-xs text-slate-500 mt-0.5">
+        Menguji pemangkasan spasi berlebih (<code class="font-mono">sanitasiTeks</code>) dan pengamanan karakter HTML (<code class="font-mono">escapeHtml</code>).
+      </p>
+    </div>
+
+    <form action="/demo-keamanan" method="POST" class="space-y-3">
+      <input type="hidden" name="mode" value="sanitasi">
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input
+          id="input-sanitasi"
+          type="text"
+          name="teks"
+          value="<%= sanitasiInput ? sanitasiInput.raw : '' %>"
+          placeholder="Contoh:   Rizki Ramadan   atau <b>tes</b>"
+          class="flex-1 text-sm border border-slate-300 rounded-lg px-3.5 py-2 focus:ring-2 focus:ring-emerald-500 outline-none font-mono"
+        />
+        <button type="submit" class="bg-emeraldFiqih-700 hover:bg-emeraldFiqih-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+          Proses Sanitasi
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button type="button" class="quick-sanitasi px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono" data-val="   Rizki Ramadan   ">"   Rizki Ramadan   "</button>
+        <button type="button" class="quick-sanitasi px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono" data-val="  <b>tes</b>  ">"  &lt;b&gt;tes&lt;/b&gt;  "</button>
+      </div>
+    </form>
+
+    <% if (sanitasiInput) { %>
+      <div class="grid md:grid-cols-3 gap-4 pt-2">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Sebelum Sanitasi (Raw)</p>
+          <p class="mt-2 font-mono text-xs bg-white border border-slate-200 rounded p-2.5 break-all"><%= JSON.stringify(sanitasiInput.raw) %></p>
+          <p class="text-[11px] text-slate-500 mt-1.5">Panjang: <strong><%= sanitasiInput.rawLength %></strong> karakter</p>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <p class="text-xs font-semibold text-emeraldFiqih-800 uppercase">Sesudah Trim &amp; Kontrol</p>
+          <p class="mt-2 font-mono text-xs bg-white border border-emerald-200 rounded p-2.5 break-all"><%= JSON.stringify(sanitasiInput.trimmed) %></p>
+          <p class="text-[11px] text-emeraldFiqih-800 mt-1.5">Panjang: <strong><%= sanitasiInput.trimmedLength %></strong> karakter</p>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+          <p class="text-xs font-semibold text-amber-800 uppercase">Sesudah Escape HTML</p>
+          <p class="mt-2 font-mono text-xs bg-white border border-amber-200 rounded p-2.5 break-all"><%= sanitasiInput.escaped %></p>
+          <p class="text-[11px] text-amber-800 mt-1.5">Simbol &lt;, &gt;, &amp; dikonversi aman</p>
+        </div>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- 2. Uji HTML Escaping (<%= %> vs <%- %>) -->
+  <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900">2. Perbandingan HTML Escaping: <code class="font-mono text-sm">&lt;%= %&gt;</code> vs <code class="font-mono text-sm">&lt;%- %&gt;</code></h2>
+      <p class="text-xs text-slate-500 mt-0.5">
+        Hanya untuk demonstrasi lokal. Panel kanan menggunakan <code class="font-mono">&lt;%- %&gt;</code> (raw HTML) guna memperlihatkan risiko XSS bila output tidak di-escape.
+      </p>
+    </div>
+
+    <form action="/demo-keamanan" method="POST" class="space-y-3">
+      <input type="hidden" name="mode" value="escape">
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input
+          id="input-escape"
+          type="text"
+          name="payload"
+          value="<%= escapeInput !== null ? escapeInput : '' %>"
+          placeholder="Masukkan payload, misal: <b>apa gitu</b> atau <img src=x onerror=alert(1)>"
+          class="flex-1 text-sm border border-slate-300 rounded-lg px-3.5 py-2 focus:ring-2 focus:ring-emerald-500 outline-none font-mono"
+        />
+        <button type="submit" class="bg-scholar-800 hover:bg-scholar-900 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+          Bandingkan Output
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button type="button" class="quick-escape px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono" data-val="<b>apa gitu</b>">&lt;b&gt;apa gitu&lt;/b&gt;</button>
+        <button type="button" class="quick-escape px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-mono" data-val="<img src=x onerror=alert(1)>">&lt;img src=x onerror=alert(1)&gt;</button>
+      </div>
+    </form>
+
+    <% if (escapeInput !== null) { %>
+      <div class="grid md:grid-cols-2 gap-4 pt-2">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-emeraldFiqih-800 uppercase">Auto-Escape: &lt;%= input %&gt;</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">AMAN</span>
+          </div>
+          <div class="bg-white border border-emerald-200 rounded p-3 text-sm text-slate-800 break-all">
+            <%= escapeInput %>
+          </div>
+          <p class="text-[11px] text-emeraldFiqih-800 mt-2">Browser menampilkan karakter sebagai teks biasa tanpa mengeksekusi HTML/JS.</p>
+        </div>
+
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-rose-800 uppercase">Raw HTML: &lt;%- input %&gt;</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-rose-200 text-rose-900">RENTAN (Demo Lokal)</span>
+          </div>
+          <div class="bg-white border border-rose-200 rounded p-3 text-sm text-slate-800 break-all">
+            <%- escapeInput %>
+          </div>
+          <p class="text-[11px] text-rose-800 mt-2">Browser merender tag HTML mentah dan dapat menjalankan event handler seperti <code class="font-mono">onerror</code>.</p>
+        </div>
+      </div>
+    <% } %>
+  </section>
+</main>
+
+<script>
+  document.querySelectorAll('.quick-sanitasi').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('input-sanitasi').value = btn.dataset.val;
+    });
+  });
+  document.querySelectorAll('.quick-escape').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('input-escape').value = btn.dataset.val;
+    });
+  });
+</script>
+
+<%- include('partials/footer') %>
