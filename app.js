@@ -3,17 +3,20 @@ const express = require('express');
 const path = require('path');
 const config = require('./config');
 const logger = require('./middlewares/logger');
+const { securityHeaders } = require('./middlewares/securityHeaders');
 const routes = require('./routes');
 
 const app = express();
+app.disable('x-powered-by');
 
 // Konfigurasi View Engine (EJS)
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+// Middleware keamanan & parsing body dengan batas ukuran 100 KB
+app.use(securityHeaders);
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
 // Pasang Middleware Logger Request (Mencatat ke Terminal & logs/logger.md)
 app.use(logger);
@@ -31,6 +34,27 @@ app.use((req, res) => {
     });
   }
   res.status(404).send('Halaman tidak ditemukan');
+});
+
+// Global Error Handler (batasi detail internal agar tidak bocor ke klien)
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({
+      sukses: false,
+      pesan: 'Ukuran data melebihi batas maksimum (100 KB).',
+    });
+  }
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      sukses: false,
+      pesan: 'Format JSON tidak valid.',
+    });
+  }
+  console.error('[server] Error tak terduga:', err);
+  res.status(500).json({
+    sukses: false,
+    pesan: 'Terjadi kesalahan pada server.',
+  });
 });
 
 // Menjalankan Server
