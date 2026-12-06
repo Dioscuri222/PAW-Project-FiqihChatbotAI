@@ -1,0 +1,39 @@
+<mxfile host="app.diagrams.net" modified="2026-11-30T10:15:00.000Z" agent="Antigravity-UML-Generator" version="24.7.17" type="device">
+  <diagram id="b5-state-diagram-chat-ui" name="B5 State Diagram Chat UI">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="680" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="2" value="&lt;div style=&quot;font-size:18px;font-weight:700;color:#0f172a;&quot;&gt;B5. State Diagram — Status Antarmuka Chat (views/chat.ejs)&lt;/div&gt;&lt;div style=&quot;font-size:12px;color:#475569;margin-top:3px;&quot;&gt;Transisi state dari kondisi Idle, validasi sisi klien, pengiriman request ke API, hingga menampilkan hasil aman atau galat&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=#f8fafc;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=1;arcSize=8;spacingLeft=14;spacingRight=14;borderWidth=1;" vertex="1" parent="1"><mxGeometry x="40" y="20" width="1040" height="56" as="geometry"/></mxCell>
+        <mxCell id="3" value="" style="ellipse;html=1;aspect=fixed;fillColor=#0f172a;strokeColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="80" y="315" width="28" height="28" as="geometry"/></mxCell>
+        <mxCell id="4" value="Idle
+(Siap menerima input)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="180" y="298" width="175" height="62" as="geometry"/></mxCell>
+        <mxCell id="5" value="DiperiksaKlien
+(trim &amp;amp; cek ≤ 500)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="440" y="298" width="175" height="62" as="geometry"/></mxCell>
+        <mxCell id="6" value="DitolakKlien
+(Peringatan / fokus input)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#fefce8;strokeColor=#b45309;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="440" y="125" width="185" height="62" as="geometry"/></mxCell>
+        <mxCell id="7" value="Mengirim
+(fetch POST /api/chat +
+animasi loading)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="710" y="298" width="185" height="68" as="geometry"/></mxCell>
+        <mxCell id="8" value="DitolakServer
+(400 atau blocked: true)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#fefce8;strokeColor=#b45309;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="710" y="125" width="185" height="62" as="geometry"/></mxCell>
+        <mxCell id="9" value="GalatLayanan
+(502/503/504 / putus)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#fef2f2;strokeColor=#dc2626;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#7f1d1d;" vertex="1" parent="1"><mxGeometry x="710" y="485" width="185" height="62" as="geometry"/></mxCell>
+        <mxCell id="10" value="Menampilkan
+(200 OK + esc()/fmt()
++ simpan sessionStorage)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ecfdf5;strokeColor=#047857;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#065f46;" vertex="1" parent="1"><mxGeometry x="910" y="395" width="185" height="68" as="geometry"/></mxCell>
+        <mxCell id="11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="3" target="4"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="12" value="klik Kirim / Chip" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="4" target="5"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="13" value="kosong / &amp;gt;500" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="5" target="6"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="14" value="ubah input" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="6" target="4"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="267" y="156"/></Array></mxGeometry></mxCell>
+        <mxCell id="15" value="lolos validasi klien" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="5" target="7"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="16" value="400 / injeksi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="7" target="8"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="17" value="ajukan ulang" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="8" target="4"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="802" y="85"/><mxPoint x="220" y="85"/></Array></mxGeometry></mxCell>
+        <mxCell id="18" value="5xx / jaringan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="7" target="9"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="19" value="coba lagi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="9" target="4"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="267" y="516"/></Array></mxGeometry></mxCell>
+        <mxCell id="20" value="200 OK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="7" target="10"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1002" y="332"/></Array></mxGeometry></mxCell>
+        <mxCell id="21" value="pertanyaan baru / Hapus Chat" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=10.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="10" target="4"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1002" y="605"/><mxPoint x="220" y="605"/></Array></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
