@@ -1,28 +1,29 @@
 # UML Struktur Folder `tests/` — FiqihAI (`PAW-Project-FiqihChatbotAI`)
 
-Diagram ini mengikuti format dokumentasi struktur pengujian pada materi Pertemuan 12, disesuaikan dengan suite pengujian **Vitest + Supertest** di `PAW-Project-FiqihChatbotAI`. Buka di GitHub, VS Code (ekstensi Markdown Preview Mermaid), atau https://mermaid.live.
+Diagram ini mengikuti format dokumentasi struktur pengujian Pertemuan 12 dan sudah disinkronkan dengan suite pengujian **Vitest + Supertest** terbaru di `PAW-Project-FiqihChatbotAI` (termasuk `tests/security/security.test.js` dan skrip `npm run test:security`).
 
 ---
 
 ## 1. Diagram Komponen: struktur folder `tests/` dan ketergantungan
 
-Menunjukkan pembagian folder `tests/` (`unit/`, `integration/`, `fixtures/`, `setup/`) dan modul aplikasi yang diuji oleh tiap kelompok tes.
+Menunjukkan pembagian folder `tests/` (`unit/`, `integration/`, `security/`, `fixtures/`, `setup/`) dan modul aplikasi yang diuji oleh tiap kelompok tes.
 
 ```mermaid
 flowchart TB
-    subgraph TESTS["tests/ (Vitest + Supertest)"]
+    subgraph TESTS["tests/ (Vitest + Supertest · 13 file · 93 tes)"]
         direction TB
-        UNIT["unit/<br/>controllers/ (api, chat, home)<br/>models/ (chatModel, produkModel)<br/>services/ (geminiService)<br/>utils/ (utils, logger, validateChatInput)"]
-        INTEG["integration/<br/>chat.test.js<br/>produk.test.js<br/>web-and-status.test.js"]
+        UNIT["unit/ (9 file)<br/>controllers/ (api, chat, home)<br/>models/ (chatModel, produkModel)<br/>services/ (geminiService)<br/>utils/ (utils, logger, validateChatInput)"]
+        INTEG["integration/ (3 file)<br/>chat.test.js<br/>produk.test.js<br/>web-and-status.test.js"]
+        SEC["security/ (1 file · 13 tes)<br/>security.test.js<br/>(validasi, sanitasi, escaping, SQLi, XSS, headers)"]
         FIX["fixtures/<br/>chat.js, produk.js"]
         SETUP["setup/<br/>test-app.js, test-setup.js"]
     end
 
     subgraph APP["Kode Aplikasi FiqihAI"]
-        APPJS["app.js"]
+        APPJS["app.js (limit 100 KB, error handler)"]
         ROUTES["routes/ (index, web, api, chat)"]
-        CTRL["controllers/"]
-        MW["middlewares/ (logger, validateChatInput)"]
+        CTRL["controllers/ (home, api, chat, securityDemo)"]
+        MW["middlewares/ (logger, securityHeaders, validateProduk, validateChatInput)"]
         SVC["services/geminiService.js"]
         MOD["models/ (produkModel, chatModel)"]
         UTIL["utils/index.js"]
@@ -37,10 +38,10 @@ flowchart TB
     UNIT --> FIX
     INTEG --> SETUP
     INTEG --> FIX
-    SETUP --> ROUTES
-    SETUP --> CTRL
-    SETUP --> MW
-    SETUP --> CFG
+    SEC --> SETUP
+    SEC --> MW
+    SEC --> FIX
+    SETUP --> APPJS
     APPJS --> ROUTES
     APPJS --> MW
     ROUTES --> CTRL
@@ -52,55 +53,53 @@ flowchart TB
 
 ---
 
-## 2. Diagram Urutan (Sequence Diagram): tes integrasi endpoint `POST /api/chat`
+## 2. Diagram Urutan (Sequence Diagram): tes keamanan `tests/security/security.test.js`
 
-Menjelaskan alur eksekusi `tests/integration/chat.test.js` saat menguji guardrail keamanan input (`validateChatInput`) dan alur normal RAG menggunakan mock PostgreSQL dan mock `fetch` Gemini.
+Menjelaskan alur eksekusi `npm run test:security` untuk pengujian validasi server-side, SQL Injection (`' OR '1'='1`), XSS, dan security headers menggunakan operator **`opt`** UML 2.5.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant T as integration/chat.test.js
-    participant S as setup/test-app.js
-    participant F as fixtures/chat.js
-    participant MW as validateChatInput
-    participant C as chatController
-    participant SV as geminiService
+    participant T as security/security.test.js
+    participant S as setup/test-app.js (app.js)
+    participant MW as validateProduk / validateChatInput
     participant MK as Mock pg & Mock fetch
 
-    T->>S: buatTestApp() (Express tanpa listen port tetap)
-    T->>MK: Pasang stub pg.Pool.query & global.fetch
-    T->>F: Ambil payload uji & data katalog tiruan
-    T->>S: Supertest POST /api/chat (pesan kosong / injeksi)
-    S->>MW: Validasi panjang & pola prompt injection
-    MW-->>T: 400 Bad Request atau 200 { blocked: true }
-    T->>S: Supertest POST /api/chat ("hukum zakat profesi")
-    S->>MW: Lolos validasi
-    MW->>C: chat(req, res)
-    C->>SV: tanya(message)
-    SV->>MK: Query katalog/chunks & POST mock Gemini
-    MK-->>SV: Data fixture & candidates JSON
-    SV-->>C: { reply, sources }
-    C-->>T: 200 OK JSON
-    T->>T: expect(res.status) & expect(res.body) lulus
+    T->>S: loadApp() (Express tanpa listen port tetap)
+    T->>MK: Pasang spy pg.Pool.query & global.fetch
+    opt Validasi Server-Side & XSS Chat
+      T->>S: POST /api/produk (harga 999999999999) & POST /api/chat (<script>)
+      S->>MW: Cek batas nilai, tipe data, & guardrail chat
+      MW-->>T: 400 Bad Request / 200 { blocked: true } tanpa panggil Gemini
+    end
+    opt SQL Injection (' OR '1'='1) & Security Headers
+      T->>S: GET /api/produk?q=' OR '1'='1 & GET /chat
+      S->>MK: db.query("... ILIKE $1", ["%' OR '1'='1%"])
+      MK-->>S: rows: [] (parameterized query)
+      S-->>T: 200 OK (jumlah: 0) + CSP, nosniff, DENY, tanpa X-Powered-By
+    end
+    T->>T: 13 assertion keamanan lulus
 ```
 
 ---
 
 ## 3. Diagram Aktivitas: alur menjalankan pengujian & coverage
 
-Menjelaskan perintah npm di `package.json`: `npm test`, `npm run test:unit`, `npm run test:integration`, dan `npm run test:coverage`.
+Menjelaskan seluruh perintah uji di `package.json`: `npm test`, `npm run test:unit`, `npm run test:integration`, `npm run test:security`, dan `npm run test:coverage`.
 
 ```mermaid
 flowchart TD
     START([Mulai]) --> PILIH{Perintah npm apa?}
-    PILIH -->|npm test| ALL["vitest run (unit + integration)"]
+    PILIH -->|npm test| ALL["vitest run (unit + integration + security · 93 tes)"]
     PILIH -->|npm run test:unit| UNIT["vitest run tests/unit (9 file)"]
     PILIH -->|npm run test:integration| INT["vitest run tests/integration (3 file)"]
+    PILIH -->|npm run test:security| SEC["vitest run tests/security (1 file · 13 tes)"]
     PILIH -->|npm run test:coverage| COV["vitest run --coverage (@vitest/coverage-v8)"]
 
     ALL --> MOCK["Jalankan dengan mock pg & mock fetch (tanpa DB nyata)"]
     UNIT --> MOCK
     INT --> MOCK
+    SEC --> MOCK
     COV --> MOCK
 
     MOCK --> HASIL["Tampilkan ringkasan pass / fail"]
@@ -138,6 +137,8 @@ mindmap
       chat.test.js
       produk.test.js
       web-and-status.test.js
+    security
+      security.test.js
     fixtures
       chat.js
       produk.js
@@ -148,5 +149,5 @@ mindmap
 
 ## Catatan
 
-- Seluruh pengujian pada `tests/` berjalan terisolasi menggunakan mock database (`pg`) dan mock `fetch`, sehingga tidak memerlukan koneksi PostgreSQL aktif maupun kunci API Gemini asli.
-- Lihat hasil laporan pengujian sebelumnya pada [tugas/week11-tugas.md](../tugas/week11-tugas.md).
+- Seluruh pengujian pada `tests/` berjalan terisolasi menggunakan mock database (`pg`) dan mock `fetch`.
+- Lihat laporan pengujian pada [tugas/week11-tugas.md](../tugas/week11-tugas.md) dan [tugas/week12-tugas.md](../tugas/week12-tugas.md).
