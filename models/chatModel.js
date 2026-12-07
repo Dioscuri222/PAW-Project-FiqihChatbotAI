@@ -29,6 +29,11 @@ const VARIAN = [
   ['jenazah', 'janazah'],
   ['thaharah', 'taharah', 'tahaarah'],
   ['sedekah', 'shadaqah', 'sadaqah'],
+  ['rukun', 'pilar'],
+  ['syahadat', 'syahadah'],
+  ['muamalah', 'muamalat'],
+  ['nikah', 'pernikahan', 'menikah'],
+  ['waris', 'warisan', 'faraid', 'mawarits'],
 ];
 function perluasVarian(token) {
   const grup = VARIAN.find((g) => g.includes(token));
@@ -67,6 +72,17 @@ const ChatModel = {
       .slice(0, limit)
       .map((x) => x.row);
     return { rows, hasil };
+  },
+
+  // Daftar judul kitab/dokumen yang benar-benar memiliki isi teks di tabel fatwa_chunk
+  async getChunkSources() {
+    try {
+      const res = await db.query('SELECT DISTINCT sumber FROM fatwa_chunk ORDER BY sumber ASC');
+      return res.rows.map((r) => r.sumber);
+    } catch (err) {
+      if (err.code === '42P01') return [];
+      throw err;
+    }
   },
 
   // OPSIONAL: potongan teks buku (chunk) dengan nomor halaman, jika tabel fatwa_chunk dibuat.
