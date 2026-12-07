@@ -8,7 +8,8 @@ const STOPWORDS = new Set([
   'bolehkah', 'adalah', 'ini', 'itu', 'saya', 'aku', 'kamu', 'anda', 'ada', 'tidak', 'bisa',
   'hukum', 'hukumnya', 'dalam', 'pada', 'saja', 'tentang', 'mengenai', 'kah', 'jika', 'kalau',
   'seperti', 'para', 'menurut', 'buku', 'kitab', 'modul', 'katalog', 'referensi', 'rujukan',
-  'tersedia', 'aplikasi', 'daftar',
+  'tersedia', 'aplikasi', 'daftar', 'berapa', 'siapa', 'kapan', 'dimana', 'mengapa', 'kenapa',
+  'sebutkan', 'jelaskan', 'tolong', 'coba',
 ]);
 
 // Variasi ejaan yang umum pada literatur fiqih (satu kelompok = kata yang sama)
@@ -70,7 +71,7 @@ const ChatModel = {
 
   // OPSIONAL: potongan teks buku (chunk) dengan nomor halaman, jika tabel fatwa_chunk dibuat.
   // Skema ada di README. Jika tabel belum ada, fungsi ini mengembalikan [] tanpa error.
-  async searchChunks(message, limit = 3) {
+  async searchChunks(message, limit = 5) {
     // Tambahkan bentuk tanpa awalan (berwudhu -> wudhu) agar pencarian lebih longgar
     const dasar = tokenize(message).slice(0, 8);
     const tokens = [...new Set(dasar.flatMap(perluasVarian).flatMap((t) => {

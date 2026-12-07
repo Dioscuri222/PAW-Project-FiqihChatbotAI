@@ -1,3 +1,5 @@
 node_modules/
 .env
 proj/
+pdf/*.pdf
+pdf/*.md

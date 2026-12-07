@@ -1,10 +1,11 @@
-// Impor buku PDF ke tabel fatwa_chunk (sumber, halaman, isi).
-// Pemakaian:  npm run import-pdf              -> baca semua PDF di folder ./pdf
-//             npm run import-pdf -- "D:\buku"  -> baca folder lain
-// Aman dijalankan ulang: data lama dari file yang sama dihapus dulu.
-require('dotenv').config();
+// Impor buku PDF / Markdown (.md hasil OCR) ke tabel fatwa_chunk (sumber, halaman, isi).
+// Pemakaian:  npm run import-pdf                   -> impor/perbarui semua PDF & MD di folder ./pdf
+//             npm run import-pdf -- --skip-existing -> hanya impor dokumen baru (dipakai saat npm run dev)
+//             npm run import-pdf -- "D:\buku"       -> baca folder lain
+// Aman dijalankan ulang: tanpa --skip-existing data lama dari file yang sama dihapus dulu.
 const fs = require('fs');
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { PDFParse } = require('pdf-parse');
 const db = require('../config/database');
 
@@ -12,18 +13,62 @@ const UKURAN_CHUNK = 1000; // karakter per potongan
 const OVERLAP = 150;
 
 // Ambil teks per halaman (nomor halaman = urutan halaman di file PDF)
-async function bacaHalaman(file) {
+async function bacaHalamanPdf(file) {
   const parser = new PDFParse({ data: fs.readFileSync(file) });
   try {
     const hasil = await parser.getText();
-    return hasil.pages.map((p) => p.text);
+    return hasil.pages.map((p, idx) => ({ nomor: idx + 1, teks: p.text }));
   } finally {
     await parser.destroy();
   }
 }
 
+// Ambil nama sumber bersih dari heading baris pertama (# Judul.pdf) jika tersedia
+function ambilSumberMarkdown(file, fallbackName) {
+  const raw = fs.readFileSync(file, 'utf8');
+  const firstLine = raw.split(/\r?\n/).find((l) => l.trim().length > 0) || '';
+  const match = firstLine.match(/^#\s+(.+)$/);
+  return match ? match[1].trim() : fallbackName;
+}
+
+// Ambil teks per halaman dari file .md berdasarkan penanda "## Page N"
+function bacaHalamanMarkdown(file) {
+  const raw = fs.readFileSync(file, 'utf8');
+  const lines = raw.split(/\r?\n/);
+  const pages = [];
+  let currentPage = null;
+  let buffer = [];
+
+  for (const line of lines) {
+    const pageMatch = line.match(/^##\s+Page\s+(\d+)\s*$/i);
+    if (pageMatch) {
+      if (currentPage !== null) {
+        pages.push({ nomor: currentPage, teks: buffer.join('\n') });
+      }
+      currentPage = Number(pageMatch[1]);
+      buffer = [];
+    } else if (currentPage !== null) {
+      buffer.push(line);
+    }
+  }
+  if (currentPage !== null) {
+    pages.push({ nomor: currentPage, teks: buffer.join('\n') });
+  }
+
+  // Fallback jika file .md tidak memiliki penanda "## Page N"
+  if (!pages.length) {
+    return [{ nomor: 1, teks: raw }];
+  }
+  return pages;
+}
+
 function bersihkan(t) {
-  return t.replace(/\u0000/g, '').replace(/\s+/g, ' ').trim();
+  return t
+    .replace(/\u0000/g, '')
+    .replace(/^\s*\|[\s\-:|]+\|\s*$/gm, ' ')
+    .replace(/\|/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 // Pecah teks satu halaman menjadi potongan ~1000 karakter, dipotong di batas kalimat/spasi
@@ -50,44 +95,92 @@ function pecah(teks) {
 }
 
 (async () => {
-  const folder = path.resolve(process.argv[2] || path.join(__dirname, '..', 'pdf'));
+  const args = process.argv.slice(2);
+  const skipExisting = args.includes('--skip-existing');
+  const folderArg = args.find((a) => !a.startsWith('--'));
+  const folder = path.resolve(folderArg || path.join(__dirname, '..', 'pdf'));
+
   if (!fs.existsSync(folder)) {
+    if (skipExisting) {
+      console.log(`[import-pdf] Folder tidak ditemukan (${folder}), lanjut menjalankan server.`);
+      return;
+    }
     console.error(`Folder tidak ditemukan: ${folder}\nBuat folder "pdf" di root project lalu taruh file PDF di dalamnya, atau berikan path folder.`);
     process.exit(1);
   }
-  const files = fs.readdirSync(folder).filter((f) => f.toLowerCase().endsWith('.pdf'));
+  const files = fs.readdirSync(folder).filter((f) => /\.(pdf|md)$/i.test(f));
   if (!files.length) {
-    console.error(`Tidak ada file .pdf di ${folder}`);
+    if (skipExisting) {
+      console.log(`[import-pdf] Tidak ada file .pdf/.md di ${folder}, lanjut menjalankan server.`);
+      return;
+    }
+    console.error(`Tidak ada file .pdf atau .md di ${folder}`);
     process.exit(1);
   }
 
-  await db.query(`CREATE TABLE IF NOT EXISTS fatwa_chunk (
-    id SERIAL PRIMARY KEY,
-    sumber TEXT NOT NULL,
-    halaman INT NOT NULL,
-    isi TEXT NOT NULL
-  )`);
+  try {
+    await db.query(`CREATE TABLE IF NOT EXISTS fatwa_chunk (
+      id SERIAL PRIMARY KEY,
+      sumber TEXT NOT NULL,
+      halaman INT NOT NULL,
+      isi TEXT NOT NULL
+    )`);
 
-  for (const f of files) {
-    process.stdout.write(`${f} ... `);
-    try {
-      const halaman = await bacaHalaman(path.join(folder, f));
-      await db.query('DELETE FROM fatwa_chunk WHERE sumber = $1', [f]);
-      let jumlah = 0;
-      let kosong = 0;
-      for (let i = 0; i < halaman.length; i++) {
-        const teks = bersihkan(halaman[i]);
-        if (teks.length < 30) { kosong++; continue; }
-        for (const c of pecah(teks)) {
-          await db.query('INSERT INTO fatwa_chunk (sumber, halaman, isi) VALUES ($1, $2, $3)', [f, i + 1, c]);
-          jumlah++;
-        }
-      }
-      console.log(`${halaman.length} halaman, ${jumlah} potongan` + (kosong ? ` (${kosong} halaman kosong/tanpa teks)` : ''));
-      if (jumlah === 0) console.warn('  PERINGATAN: tidak ada teks terbaca. PDF mungkin hasil scan (gambar) dan perlu OCR.');
-    } catch (err) {
-      console.log('GAGAL: ' + err.message);
+    let existingSources = new Set();
+    if (skipExisting) {
+      const res = await db.query('SELECT DISTINCT sumber FROM fatwa_chunk');
+      existingSources = new Set(res.rows.map((r) => r.sumber));
     }
+
+    let skipped = 0;
+    let imported = 0;
+    for (const f of files) {
+      const fullPath = path.join(folder, f);
+      const isMd = f.toLowerCase().endsWith('.md');
+      const sumber = isMd ? ambilSumberMarkdown(fullPath, f) : f;
+
+      if (skipExisting && existingSources.has(sumber)) {
+        console.log(`[SKIP] ${sumber} (sudah ada di referensi)`);
+        skipped++;
+        continue;
+      }
+      process.stdout.write(`${sumber} ... `);
+      try {
+        const halaman = isMd ? bacaHalamanMarkdown(fullPath) : await bacaHalamanPdf(fullPath);
+        await db.query('DELETE FROM fatwa_chunk WHERE sumber = $1', [sumber]);
+        let jumlah = 0;
+        let kosong = 0;
+        for (const hal of halaman) {
+          const teks = bersihkan(hal.teks);
+          if (teks.length < 30) { kosong++; continue; }
+          for (const c of pecah(teks)) {
+            await db.query('INSERT INTO fatwa_chunk (sumber, halaman, isi) VALUES ($1, $2, $3)', [sumber, hal.nomor, c]);
+            jumlah++;
+          }
+        }
+        imported++;
+        console.log(`${halaman.length} halaman, ${jumlah} potongan` + (kosong ? ` (${kosong} halaman kosong/tanpa teks)` : ''));
+        if (jumlah === 0) console.warn('  PERINGATAN: tidak ada teks terbaca. PDF mungkin hasil scan (gambar) dan perlu OCR.');
+      } catch (err) {
+        console.log('GAGAL: ' + err.message);
+      }
+    }
+
+    if (skipExisting) {
+      console.log(`[import-pdf] Selesai scan: ${imported} diimpor, ${skipped} dilewati.`);
+    }
+  } catch (err) {
+    if (skipExisting) {
+      console.warn(`[import-pdf] Peringatan: gagal scan PDF saat startup (${err.message}). Lanjut menjalankan server.`);
+    } else {
+      console.error('[import-pdf] Gagal:', err.message);
+      process.exitCode = 1;
+    }
+  } finally {
+    await Promise.race([
+      db.end().catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]);
+    process.exit(process.exitCode || 0);
   }
-  await db.end();
 })();
