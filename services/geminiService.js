@@ -80,7 +80,11 @@ async function callModel(model, systemText, userMessage, maxRetry = gemini.maxRe
       // Detail error Gemini hanya di log server, tidak dikirim ke client
       const detail = await res.text().catch(() => '');
       console.error(`[Gemini] ${model} HTTP ${res.status} (percobaan ${attempt + 1}): ${detail.slice(0, 300)}`);
-      if (res.status === 429 || res.status >= 500) {
+      if (res.status === 429) {
+        lastErr = new AppError(429, 'Kuota atau batas penggunaan layanan AI sedang tercapai. Silakan coba lagi beberapa saat lagi.');
+        continue; // bisa diulang / beralih ke model cadangan
+      }
+      if (res.status >= 500) {
         lastErr = new AppError(503, 'Layanan AI sedang sibuk. Silakan coba lagi sebentar lagi.');
         continue; // bisa diulang
       }
@@ -107,8 +111,8 @@ async function callGemini(systemText, userMessage) {
   try {
     return await callModel(gemini.model, systemText, userMessage, hasFallback ? 0 : gemini.maxRetry);
   } catch (err) {
-    // Hanya pindah ke model cadangan untuk gangguan sementara (sibuk/timeout/jaringan)
-    if (hasFallback && [503, 504].includes(err.status)) {
+    // Hanya pindah ke model cadangan untuk gangguan sementara (kuota/sibuk/timeout/jaringan)
+    if (hasFallback && [429, 503, 504].includes(err.status)) {
       console.warn(`[Gemini] Beralih ke model cadangan: ${gemini.fallbackModel}`);
       try {
         return await callModel(gemini.fallbackModel, systemText, userMessage, gemini.maxRetry);
@@ -135,6 +139,16 @@ function extractReply(data) {
   return text;
 }
 
+function extractUsage(data) {
+  const meta = data && data.usageMetadata;
+  if (!meta) return null;
+  return {
+    promptTokens: meta.promptTokenCount ?? null,
+    outputTokens: meta.candidatesTokenCount ?? null,
+    totalTokens: meta.totalTokenCount ?? null,
+  };
+}
+
 // Titik masuk utama dipanggil controller
 exports.tanya = async (message) => {
   const [{ rows: catalog, hasil: hasilKatalog }, chunks] = await Promise.all([
@@ -145,6 +159,7 @@ exports.tanya = async (message) => {
   const context = buildContext({ catalog, hasilKatalog, chunks });
   const data = await callGemini(`${SYSTEM_INSTRUCTION}\n\n${context}`, message);
   let reply = extractReply(data);
+  const usage = extractUsage(data);
 
   // Rujukan hanya ditampilkan jika jawaban benar-benar memakai sumber
   const PENANDA = /\[\[\s*TIDAK_ADA\s*\]\]\s*/gi;
@@ -166,7 +181,7 @@ exports.tanya = async (message) => {
     seen.add(key);
     return true;
   });
-  return { reply, sources };
+  return usage ? { reply, sources, usage } : { reply, sources };
 };
 
 exports.AppError = AppError;

@@ -15,8 +15,9 @@ exports.page = (req, res) => {
 // POST /api/chat
 exports.chat = async (req, res) => {
   try {
-    const { reply, sources } = await geminiService.tanya(req.body.message);
-    res.json({ success: true, data: { reply, sources } });
+    const { reply, sources, usage } = await geminiService.tanya(req.body.message);
+    const data = usage ? { reply, sources, usage } : { reply, sources };
+    res.json({ success: true, data });
   } catch (err) {
     const status = err.status || 500;
     if (!err.status) console.error('[chat] Error tak terduga:', err);
