@@ -1,40 +1,25 @@
-<header class="bg-scholar-900 border-b border-scholar-800 text-white sticky top-0 z-40 shadow-sm">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-    <!-- Brand / Logo -->
-    <a href="/" class="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-tarjih-500 rounded-lg p-1">
-      <div class="w-9 h-9 rounded-lg bg-emeraldFiqih-700 flex items-center justify-center text-emerald-100 shadow-inner font-bold text-lg">
+<header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-ink-950/[0.06]">
+  <div class="max-w-6xl mx-auto px-6 sm:px-10 h-16 flex items-center justify-between gap-4">
+    <a href="/" class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-emeraldFiqih-700 rounded">
+      <span class="w-7 h-7 rounded-full bg-emeraldFiqih-700 text-white flex items-center justify-center font-serif italic text-sm font-medium">
         ف
-      </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="font-extrabold text-lg tracking-tight group-hover:text-amber-300 transition-colors">FiqihAI</span>
-          <span class="text-xs px-2 py-0.5 rounded font-mono font-semibold bg-emeraldFiqih-800 text-emerald-200 border border-emeraldFiqih-600">Kelas E</span>
-        </div>
-        <p class="text-[11px] text-slate-300 leading-none">Rujukan Fiqih Kontemporer & AI</p>
-      </div>
+      </span>
+      <span class="font-semibold text-base tracking-tight text-ink-950">FiqihAI</span>
     </a>
 
-    <!-- Navigation links -->
-    <nav class="flex items-center gap-1 sm:gap-4 text-sm font-medium">
-      <a href="/chat" class="bg-emeraldFiqih-700 hover:bg-emeraldFiqih-600 text-white px-3 py-1.5 rounded-md transition-colors">
-        Tanya AI
+    <nav class="flex items-center gap-6 text-sm">
+      <a href="/#cara-kerja" class="editorial-link text-ink-700 hover:text-ink-950 transition-colors hidden sm:inline">
+        Cara Kerja
       </a>
-      <a href="/demo-keamanan" class="text-slate-200 hover:text-white px-3 py-1.5 rounded-md hover:bg-scholar-800 transition-colors">
+      <a href="/#produk" class="editorial-link text-ink-700 hover:text-ink-950 transition-colors">
+        Katalog
+      </a>
+      <a href="/demo-keamanan" class="editorial-link text-ink-700 hover:text-ink-950 transition-colors">
         Lab Keamanan
       </a>
-      <a href="/#produk" class="text-slate-200 hover:text-white px-3 py-1.5 rounded-md hover:bg-scholar-800 transition-colors">
-        Katalog Modul
-      </a>
-      <a href="/#tester" class="text-slate-200 hover:text-white px-3 py-1.5 rounded-md hover:bg-scholar-800 transition-colors hidden sm:inline-block">
-        API Playground
-      </a>
-      <a href="/api/status" target="_blank" class="text-slate-300 hover:text-white px-2.5 py-1.5 rounded-md hover:bg-scholar-800 font-mono text-xs flex items-center gap-1.5 transition-colors border border-slate-700">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        /api/status
-      </a>
-      <a href="/api/produk" target="_blank" class="text-slate-300 hover:text-white px-2.5 py-1.5 rounded-md hover:bg-scholar-800 font-mono text-xs flex items-center gap-1.5 transition-colors border border-slate-700">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-        /api/produk
+      <a href="/chat" class="inline-flex items-center gap-1.5 bg-ink-950 hover:bg-emeraldFiqih-700 text-white text-xs font-medium px-4 py-2 rounded-full transition-colors active:scale-[0.98]">
+        <span>Tanya Fiqih</span>
+        <span aria-hidden="true">&rarr;</span>
       </a>
     </nav>
   </div>

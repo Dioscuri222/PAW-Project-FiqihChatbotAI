@@ -1,369 +1,590 @@
 <%- include('partials/head', { judul: judul }) %>
+<% const kataCari = typeof q !== 'undefined' ? q : ''; %>
+
+<style>
+  /* ── Screen 1: Full-Viewport Atmospheric Hero (Fruitful-inspired wash -> pure white) ── */
+  #intro-stage {
+    position: relative;
+    min-height: 100svh;
+    width: 100%;
+    overflow: hidden;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  #intro-webgl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+  .intro-content {
+    position: relative;
+    z-index: 10;
+    will-change: transform, opacity;
+  }
+
+  /* Kinetic scroll cue */
+  @keyframes scrollLine {
+    0% { transform: scaleY(0); transform-origin: top; opacity: 0; }
+    45% { transform: scaleY(1); transform-origin: top; opacity: 1; }
+    55% { transform: scaleY(1); transform-origin: bottom; opacity: 1; }
+    100% { transform: scaleY(0); transform-origin: bottom; opacity: 0; }
+  }
+  .scroll-cue-line {
+    width: 1px;
+    height: 36px;
+    background: #166534;
+    animation: scrollLine 2.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  /* Scroll-reveal for lower sections */
+  .reveal-section {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+  .reveal-section.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Subtle pulse along flow connector */
+  @keyframes lanePulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+  .lane-dot {
+    animation: lanePulse 2.4s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-cue-line, .lane-dot { animation: none !important; }
+    .reveal-section { opacity: 1 !important; transform: none !important; transition: none !important; }
+  }
+</style>
+
+<!-- 1. SCREEN 1 — FULL-VIEWPORT HERO INTRO (Centered Display + Atmospheric Wash + Visual Flow) -->
+<section id="intro-stage" aria-label="Pengantar FiqihAI">
+  <canvas id="intro-webgl" aria-hidden="true"></canvas>
+
+  <!-- Minimal Top Bar -->
+  <div class="intro-content max-w-6xl w-full mx-auto px-6 sm:px-10 pt-7 flex items-center justify-between text-sm">
+    <a href="/" class="flex items-center gap-2.5">
+      <span class="w-7 h-7 rounded-full bg-emeraldFiqih-700 text-white flex items-center justify-center font-serif italic text-sm">ف</span>
+      <span class="font-semibold tracking-tight text-ink-950">FiqihAI</span>
+    </a>
+    <div class="flex items-center gap-6 text-sm">
+      <a href="#cara-kerja" class="editorial-link text-ink-700 hover:text-ink-950 hidden sm:inline">Cara Kerja</a>
+      <a href="#produk" class="editorial-link text-ink-700 hover:text-ink-950">Katalog</a>
+      <a href="/demo-keamanan" class="editorial-link text-ink-700 hover:text-ink-950 hidden sm:inline">Lab Keamanan</a>
+      <a href="/chat" class="bg-ink-950 hover:bg-emeraldFiqih-700 text-white text-xs font-medium px-4 py-2 rounded-full transition-colors">
+        Tanya Fiqih &rarr;
+      </a>
+    </div>
+  </div>
+
+  <!-- Centered Hero Copy + Floating 3-Lane Diagram Preview -->
+  <div id="intro-hero-body" class="intro-content max-w-4xl w-full mx-auto px-6 sm:px-10 py-10 text-center t-stagger">
+    <h1 class="text-4xl sm:text-6xl lg:text-[4.25rem] font-bold tracking-[-0.03em] text-ink-950 leading-[1.06] t-stagger-line t-stagger-line--1">
+      Tanya fiqih modern.<br>
+      Rujukan kitab <span class="font-serif italic font-normal text-emeraldFiqih-700">tetap terjaga.</span>
+    </h1>
+
+    <p class="text-ink-700 text-base sm:text-lg max-w-xl mx-auto mt-5 leading-relaxed t-stagger-line t-stagger-line--2">
+      Asisten tanya jawab fiqih kontemporer yang hanya menjawab berdasarkan korpus kitab dan katalog fatwa terkurasi di PostgreSQL.
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-4 t-stagger-line t-stagger-line--3">
+      <a href="/chat" class="inline-flex items-center gap-2 bg-emeraldFiqih-700 hover:bg-emeraldFiqih-800 text-white text-sm font-medium px-6 py-3 rounded-full shadow-sm transition-colors active:scale-[0.98]">
+        <span>Mulai Tanya Fiqih</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+      <a href="#cara-kerja" class="inline-flex items-center gap-2 text-sm font-medium text-ink-900 hover:text-emeraldFiqih-700 px-4 py-3 transition-colors">
+        <span>Lihat cara kerjanya</span>
+        <span aria-hidden="true">&darr;</span>
+      </a>
+    </div>
+
+    <!-- Floating Visual Flow Pill (Input -> Guardrail/RAG -> 3 Topik) -->
+    <div class="mt-12 mx-auto max-w-2xl bg-white/85 backdrop-blur-md border border-ink-950/[0.08] rounded-2xl p-4 sm:p-5 device-float text-left t-stagger-line t-stagger-line--3">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div class="flex items-center gap-2.5 bg-paper-100 border border-ink-950/10 rounded-xl px-3.5 py-2.5 w-full sm:w-auto">
+          <span class="w-2 h-2 rounded-full bg-emeraldFiqih-700 lane-dot"></span>
+          <span class="text-ink-700 truncate">"Hukum zakat profesi &amp; saham?"</span>
+        </div>
+
+        <span class="font-mono text-ink-400 hidden sm:inline">&rarr;</span>
+
+        <div class="flex items-center gap-2 bg-emeraldFiqih-700 text-white rounded-xl px-3.5 py-2.5 shrink-0 font-mono text-[11px]">
+          <span>Guardrail + RAG</span>
+        </div>
+
+        <span class="font-mono text-ink-400 hidden sm:inline">&rarr;</span>
+
+        <div class="flex items-center gap-1.5 flex-wrap justify-center">
+          <span class="px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200/70 font-medium">Zakat</span>
+          <span class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200/70 font-medium">Muamalah</span>
+          <span class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200/70 font-medium">Medis &amp; AI</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Scroll Cue -->
+  <div class="intro-content max-w-6xl w-full mx-auto px-6 sm:px-10 pb-7 flex items-end justify-between text-[11px] font-mono text-ink-500">
+    <span>KELAS E · KELOMPOK 4</span>
+    <a href="#cara-kerja" class="flex flex-col items-center gap-2 text-ink-700 hover:text-emeraldFiqih-700 transition-colors">
+      <span class="uppercase tracking-[0.16em]">Gulir ke bawah</span>
+      <span class="scroll-cue-line" aria-hidden="true"></span>
+    </a>
+    <span><%= produk.length %> MODUL</span>
+  </div>
+</section>
+
+<!-- Sticky Navbar saat masuk ke konten utama -->
 <%- include('partials/navbar') %>
 
-<main class="flex-1 pb-16">
-  <!-- HERO SECTION -->
-  <section class="bg-gradient-to-b from-scholar-900 to-scholar-950 text-white pt-12 pb-16 px-4 sm:px-6 lg:px-8 border-b border-scholar-800">
-    <div class="max-w-6xl mx-auto grid lg:grid-cols-12 gap-8 items-center">
-      
-      <!-- Kolom Kiri: Pengantar Proyek & Metode Waterfall -->
-      <div class="lg:col-span-7 space-y-5">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-scholar-800/80 border border-scholar-700 text-xs text-amber-300 font-medium">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          PPAW Week 7 • Integrasi Frontend, REST API, & Logger
-        </div>
+<main id="beranda" class="flex-1">
+  <!-- 2. SCREEN 2 — ASYMMETRIC FEATURE SPLIT (Fruitful "Never stress again." composition) -->
+  <section id="cara-kerja" class="reveal-section bg-white py-24 sm:py-32">
+    <div class="max-w-6xl mx-auto px-6 sm:px-10 grid lg:grid-cols-12 gap-14 lg:gap-12 items-center">
 
-        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
-          Asisten Tanya Jawab & Rujukan <span class="text-amber-400">Fiqih Kontemporer</span>
-        </h1>
-
-        <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
-          Platform web berbasis Express.js MVC terintegrasi model Gemini AI dan korpus fatwa Syekh Yusuf Al-Qardhawi. Dirancang untuk menjawab problematika muamalah, zakat, medis modern, dan gaya hidup kontemporer secara berdalil.
+      <!-- Left: Clean Typographic Copy with 1px Vertical Line (No Card Clutter) -->
+      <div class="lg:col-span-5 pl-6 border-l border-ink-950/15 space-y-5">
+        <h2 class="text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold tracking-[-0.025em] text-ink-950 leading-[1.12]">
+          Tidak mengarang dalil.<br>
+          Setiap jawaban punya sumber.
+        </h2>
+        <p class="text-ink-700 text-base leading-relaxed">
+          Alih-alih menjawab bebas, FiqihAI menyaring pertanyaan lewat guardrail backend, mencari potongan kitab paling relevan di PostgreSQL, lalu menyertakan rujukan halaman dan penulisnya.
         </p>
-
-        <!-- Rationale Metode Waterfall -->
-        <div class="bg-scholar-800/60 border-l-4 border-amber-400 p-4 rounded-r-lg text-xs sm:text-sm text-slate-300 leading-normal">
-          <p class="font-semibold text-white mb-1 flex items-center gap-2">
-            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd"/>
-            </svg>
-            Metode Rekayasa Perangkat Lunak: Waterfall (Kelas E)
-          </p>
-          <p>
-            Kami memilih metode Waterfall karena alur kerjanya linier dan terstruktur, sehingga spesifikasi sistem dapat dikunci di awal untuk mencegah pembesaran yang tidak diinginkan pada ruang lingkup (scope creep).
-          </p>
-        </div>
-
-        <div class="flex flex-wrap gap-3 pt-2">
-          <a href="#produk" class="bg-emeraldFiqih-700 hover:bg-emeraldFiqih-600 text-white font-semibold text-sm px-5 py-2.5 rounded-lg shadow-sm transition-all focus:ring-2 focus:ring-emerald-400">
-            Jelajahi Modul Fiqih
-          </a>
-          <a href="#tester" class="bg-scholar-800 hover:bg-scholar-700 text-slate-200 border border-scholar-700 font-semibold text-sm px-5 py-2.5 rounded-lg transition-all">
-            Uji Endpoint API
+        <div class="pt-2">
+          <a href="/chat" class="editorial-link text-sm font-semibold text-emeraldFiqih-700">
+            Coba langsung di ruang tanya &rarr;
           </a>
         </div>
       </div>
 
-      <!-- Kolom Kanan: Live Server Status Card (Terhubung ke GET /api/status) -->
-      <div class="lg:col-span-5">
-        <div class="bg-scholar-900 border border-scholar-700 rounded-xl p-5 shadow-xl font-mono text-xs text-slate-300">
-          <div class="flex items-center justify-between pb-3 border-b border-scholar-800">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 -ml-4"></span>
-              <span class="font-bold text-white text-sm">Status Endpoint Live</span>
+      <!-- Right: Floating Product UI Mockup (Fruitful Phone/Frame Style) -->
+      <div class="lg:col-span-7 flex justify-center lg:justify-end">
+        <div class="w-full max-w-sm bg-paper-100 border-[6px] border-ink-950 rounded-[2.5rem] p-6 device-float space-y-5">
+          <div class="text-center space-y-1 pt-1">
+            <span class="inline-block font-serif italic text-emeraldFiqih-700 text-sm">ف FiqihAI</span>
+            <h3 class="font-serif text-2xl text-ink-950 leading-tight">
+              Rujukan untuk setiap<br>pertanyaan Anda
+            </h3>
+            <p class="text-[11px] text-ink-500">Alur terkurasi otomatis</p>
+          </div>
+
+          <!-- Input Node -->
+          <div class="mx-auto max-w-[220px] bg-amber-100/90 border border-amber-300/60 rounded-xl px-4 py-2.5 text-center">
+            <p class="text-[10px] font-mono uppercase tracking-wider text-tarjih-600">Pertanyaan Masuk</p>
+            <p class="text-xs font-semibold text-ink-950 mt-0.5">Zakat Saham &amp; Profesi</p>
+          </div>
+
+          <!-- Center Guardrail Node + 3 Branches -->
+          <div class="flex flex-col items-center">
+            <div class="w-px h-4 bg-ink-950/20"></div>
+            <div class="w-9 h-9 rounded-xl bg-emeraldFiqih-700 text-white flex items-center justify-center font-serif italic text-base shadow-sm">
+              ف
             </div>
-            <button id="btn-refresh-status" class="text-[11px] bg-scholar-800 hover:bg-scholar-700 text-slate-300 hover:text-white px-2.5 py-1 rounded border border-scholar-700 transition">
-              Refresh
+            <div class="grid grid-cols-3 gap-2.5 w-full mt-4">
+              <div class="bg-sky-100/90 border border-sky-200 rounded-xl p-3 text-center space-y-1">
+                <p class="font-mono text-[10px] text-sky-800">Guardrail</p>
+                <p class="text-xs font-bold text-ink-950">Lolos</p>
+                <p class="text-[10px] text-sky-900">Anti-XSS</p>
+              </div>
+              <div class="bg-emerald-100/90 border border-emerald-200 rounded-xl p-3 text-center space-y-1">
+                <p class="font-mono text-[10px] text-emerald-800">PostgreSQL</p>
+                <p class="text-xs font-bold text-ink-950">Top-3</p>
+                <p class="text-[10px] text-emerald-900">Chunk PDF</p>
+              </div>
+              <div class="bg-rose-100/80 border border-rose-200 rounded-xl p-3 text-center space-y-1">
+                <p class="font-mono text-[10px] text-rose-800">Sitasi</p>
+                <p class="text-xs font-bold text-ink-950">Hlm. 42</p>
+                <p class="text-[10px] text-rose-900">Al-Qardhawi</p>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[10px] text-center text-ink-400 pt-1">
+            Jawaban bersifat rujukan informasi, bukan fatwa resmi.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 3. SCREEN 3 — KATALOG RUJUKAN (Clean Editorial Ledger List) -->
+  <section id="produk" class="reveal-section bg-paper-100 py-24 sm:py-28 border-t border-ink-950/[0.06]">
+    <div class="max-w-6xl mx-auto px-6 sm:px-10">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8">
+        <div class="space-y-2">
+          <p class="font-mono text-xs uppercase tracking-[0.14em] text-ink-500">Korpus Pustaka · <%= produk.length %> Entri</p>
+          <h2 class="text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-ink-950">
+            Katalog Modul &amp; Kitab Rujukan
+          </h2>
+        </div>
+
+        <button type="button" onclick="bukaModalTambah()" class="inline-flex items-center gap-1.5 bg-ink-950 hover:bg-emeraldFiqih-700 text-white text-xs font-medium px-4 py-2.5 rounded-full transition-colors self-start md:self-auto">
+          <span>+ Tambah Modul</span>
+        </button>
+      </div>
+
+      <!-- Bar Pencarian (Parameterized Query Anti-SQLi) -->
+      <form action="/#produk" method="GET" class="mb-10 flex flex-col sm:flex-row gap-2.5">
+        <input
+          type="text"
+          name="q"
+          value="<%= kataCari %>"
+          maxlength="100"
+          placeholder="Cari judul kitab, kategori, atau penulis..."
+          class="flex-1 text-sm bg-white border border-ink-950/15 rounded-full px-5 py-3 text-ink-950 placeholder:text-ink-400 focus:border-emeraldFiqih-700 outline-none transition-colors"
+        />
+        <div class="flex gap-2">
+          <button type="submit" class="bg-emeraldFiqih-700 hover:bg-emeraldFiqih-800 text-white text-xs font-medium px-5 py-3 rounded-full transition-colors">
+            Cari Modul
+          </button>
+          <% if (kataCari) { %>
+            <a href="/#produk" class="border border-ink-950/15 bg-white hover:bg-paper-200 text-ink-700 text-xs font-medium px-4 py-3 rounded-full flex items-center transition-colors">
+              Reset
+            </a>
+          <% } %>
+        </div>
+      </form>
+
+      <% if (kataCari) { %>
+        <p class="text-xs text-ink-500 mb-6 font-mono">
+          Hasil pencarian untuk: <code class="bg-white border border-ink-950/10 text-ink-950 px-2 py-0.5 rounded"><%= kataCari %></code>
+          (<%= produk.length %> ditemukan)
+        </p>
+      <% } %>
+
+      <% if (produk.length === 0) { %>
+        <div class="bg-white border border-ink-950/10 rounded-2xl p-10 text-center text-sm text-ink-500">
+          Tidak ada modul yang cocok dengan kata kunci pencarian tersebut.
+        </div>
+      <% } %>
+
+      <!-- Ledger Rows (Clean Hairline List — No Heavy Boxed Cards) -->
+      <div class="divide-y divide-ink-950/10 border-t border-b border-ink-950/10">
+        <% produk.forEach(function (item, idx) { %>
+          <article class="py-7 grid md:grid-cols-12 gap-4 md:gap-8 items-start hover:bg-white/70 px-3 -mx-3 rounded-xl transition-colors">
+            <div class="md:col-span-3 space-y-1">
+              <span class="font-mono text-xs text-ink-400"><%= String(idx + 1).padStart(2, '0') %></span>
+              <p class="text-xs font-semibold text-tarjih-500"><%= item.kategori %></p>
+              <p class="font-mono text-[11px] text-ink-500"><%= item.format || 'Digital' %></p>
+            </div>
+
+            <div class="md:col-span-6 space-y-1.5">
+              <h3 class="text-lg sm:text-xl font-semibold text-ink-950 leading-snug">
+                <%= item.nama %>
+              </h3>
+              <p class="text-xs text-ink-500">
+                Rujukan: <span class="text-ink-700 font-medium"><%= item.penulis || 'Pakar Fiqih Kontemporer' %></span>
+              </p>
+              <p class="text-sm text-ink-700 leading-relaxed pt-1">
+                <%= item.deskripsi %>
+              </p>
+            </div>
+
+            <div class="md:col-span-3 flex md:flex-col md:items-end justify-between gap-3">
+              <div class="md:text-right">
+                <p class="font-mono text-sm font-semibold text-ink-950"><%= utils.formatRupiah(item.harga) %></p>
+                <p class="font-mono text-[11px] text-ink-500">Stok <%= item.stok %></p>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-medium">
+                <button
+                  type="button"
+                  class="btn-edit-produk editorial-link text-ink-700 hover:text-ink-950"
+                  data-id="<%= item.id %>"
+                  data-nama="<%= item.nama %>"
+                  data-kategori="<%= item.kategori || '' %>"
+                  data-penulis="<%= item.penulis || '' %>"
+                  data-harga="<%= item.harga %>"
+                  data-stok="<%= item.stok %>"
+                  data-format="<%= item.format || '' %>">
+                  Edit
+                </button>
+                <span class="text-ink-300" aria-hidden="true">|</span>
+                <button
+                  type="button"
+                  class="btn-hapus-produk editorial-link text-rose-700 hover:text-rose-900"
+                  data-id="<%= item.id %>">
+                  Hapus
+                </button>
+              </div>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TECHNICAL INSPECTOR DRAWER (Dipindahkan keluar dari Hero) -->
+  <section id="tester" class="reveal-section bg-white py-20 border-t border-ink-950/[0.06]">
+    <div class="max-w-6xl mx-auto px-6 sm:px-10">
+      <details class="group border border-ink-950/12 rounded-2xl bg-paper-100/70 overflow-hidden">
+        <summary class="px-6 py-5 cursor-pointer list-none flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-paper-100 transition-colors">
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-wider text-ink-500">Inspektor Pengembang · middlewares/logger.js</p>
+            <h2 class="text-lg font-semibold text-ink-950 mt-0.5">Status Layanan &amp; Konsol REST API</h2>
+          </div>
+          <div class="flex items-center gap-3 font-mono text-xs">
+            <span id="hero-status-pill" class="text-emeraldFiqih-700 font-medium">Memeriksa...</span>
+            <span class="text-ink-400">·</span>
+            <span class="text-ink-700">Uptime: <strong id="hero-uptime" class="text-ink-950">-</strong></span>
+            <span class="ml-2 px-3 py-1 rounded-full bg-white border border-ink-950/10 text-ink-700 group-open:hidden">Buka Konsol</span>
+            <span class="ml-2 px-3 py-1 rounded-full bg-white border border-ink-950/10 text-ink-700 hidden group-open:inline">Tutup</span>
+          </div>
+        </summary>
+
+        <div class="px-6 pb-6 pt-2 border-t border-ink-950/10 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <button id="btn-call-status" type="button" class="px-3.5 py-2 rounded-full border border-ink-950/15 bg-white hover:border-ink-950 text-ink-900 transition-colors">
+                GET /api/status
+              </button>
+              <button id="btn-call-produk" type="button" class="px-3.5 py-2 rounded-full border border-ink-950/15 bg-white hover:border-ink-950 text-ink-900 transition-colors">
+                GET /api/produk
+              </button>
+              <button id="btn-call-produk-array" type="button" class="px-3.5 py-2 rounded-full border border-ink-950/15 bg-white hover:border-ink-950 text-ink-700 transition-colors">
+                ?format=array
+              </button>
+            </div>
+            <button id="btn-refresh-status" type="button" class="font-mono text-xs text-ink-600 hover:text-ink-950 underline underline-offset-4">
+              Refresh /api/status
             </button>
           </div>
 
-          <div class="mt-3 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Route: <strong class="text-amber-300">GET /api/status</strong></span>
-            <span id="hero-status-pill" class="px-2 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800">
-              Memeriksa...
-            </span>
-          </div>
-
-          <!-- JSON Live Output -->
-          <div class="mt-3 bg-scholar-950 border border-scholar-800 rounded-lg p-3 overflow-x-auto">
-            <pre id="hero-status-json" class="text-emerald-400 text-[11px] leading-tight">Menghubungkan ke /api/status...</pre>
-          </div>
-
-          <div class="mt-3 pt-3 border-t border-scholar-800/80 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Uptime: <span id="hero-uptime" class="text-white">-</span></span>
-            <span>Logger: <span class="text-emerald-400 font-semibold">Tercatat di Terminal</span></span>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- INTERACTIVE API PLAYGROUND & MIDDLEWARE LOGGER TESTER -->
-  <section id="tester" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6">
-    <div class="bg-white rounded-xl shadow-md border border-slate-200 p-6">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-        <div>
-          <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <span>Interactive REST API Playground</span>
-            <span class="text-xs font-mono font-medium bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full">
-              PPAW Tugas 2 & 3
-            </span>
-          </h2>
-          <p class="text-sm text-slate-500 mt-1">
-            Uji endpoint secara langsung dari browser. Setiap permintaan HTTP akan otomatis ditangkap dan dicatat oleh <code>middlewares/logger.js</code>.
-          </p>
-        </div>
-
-        <!-- Tombol Aksi Cepat -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-call-status" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-scholar-800 text-white hover:bg-scholar-900 transition flex items-center gap-1.5 shadow-sm">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            GET /api/status
-          </button>
-          <button id="btn-call-produk" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-emeraldFiqih-700 text-white hover:bg-emeraldFiqih-800 transition flex items-center gap-1.5 shadow-sm">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            GET /api/produk
-          </button>
-          <button id="btn-call-produk-array" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
-            Raw Array (?format=array)
-          </button>
-        </div>
-      </div>
-
-      <!-- Kotak Hasil Output Konsol API -->
-      <div class="mt-5">
-        <div class="flex items-center justify-between bg-slate-900 text-slate-300 px-4 py-2 rounded-t-lg text-xs font-mono">
-          <div class="flex items-center gap-2">
-            <span class="text-slate-400">Endpoint Aktif:</span>
-            <span id="api-active-url" class="text-amber-400 font-bold">/api/status</span>
-            <span id="api-http-badge" class="px-2 py-0.5 rounded bg-emerald-900 text-emerald-300 text-[10px] font-semibold">HTTP 200 OK</span>
-          </div>
-          <span id="api-response-time" class="text-slate-400 text-[11px]">- ms</span>
-        </div>
-        <div class="bg-slate-950 p-4 rounded-b-lg border border-slate-900 font-mono text-xs overflow-x-auto max-h-72">
-          <pre id="api-console-output" class="text-slate-200 whitespace-pre-wrap">Klik salah satu tombol endpoint di atas untuk melakukan HTTP request...</pre>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- KATALOG MODUL & RUJUKAN FIQIH KONTEMPORER (MODELS MVC) -->
-  <section id="produk" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-      <div>
-        <div class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emeraldFiqih-700 mb-1">
-          <span>Struktur MVC — Model Layer</span>
-        </div>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Katalog Modul & Rujukan Fiqih
-        </h2>
-        <p class="text-sm sm:text-base text-slate-600 mt-1 max-w-2xl">
-          Data berikut dikelola secara terpusat oleh <code class="text-xs bg-slate-200 px-1.5 py-0.5 rounded font-mono text-slate-800">models/produkModel.js</code> dan dirender secara dinamis melalui View Engine EJS.
-        </p>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2 text-xs font-mono bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200">
-          <span>Total:</span>
-          <strong class="text-slate-900"><%= produk.length %> Item</strong>
-        </div>
-        <button onclick="bukaModalTambah()" class="bg-emeraldFiqih-700 hover:bg-emeraldFiqih-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm">
-          + Tambah Data
-        </button>
-      </div>
-    </div>
-
-    <!-- Form Pencarian Katalog (Parameterized Query Anti-SQLi) -->
-    <% const kataCari = typeof q !== 'undefined' ? q : ''; %>
-    <form action="/" method="GET" class="mb-6 flex flex-col sm:flex-row gap-2">
-      <input
-        type="text"
-        name="q"
-        value="<%= kataCari %>"
-        maxlength="100"
-        placeholder="Cari judul modul, kategori, atau penulis (uji aman terhadap SQLi)..."
-        class="flex-1 text-sm bg-white border border-slate-300 rounded-lg px-3.5 py-2 focus:ring-2 focus:ring-emerald-500 outline-none"
-      />
-      <div class="flex gap-2">
-        <button type="submit" class="bg-scholar-800 hover:bg-scholar-900 text-white text-xs font-semibold px-4 py-2 rounded-lg">
-          Cari Modul
-        </button>
-        <% if (kataCari) { %>
-          <a href="/" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg flex items-center">
-            Reset
-          </a>
-        <% } %>
-      </div>
-    </form>
-
-    <% if (kataCari) { %>
-      <p class="text-xs text-slate-600 mb-4">
-        Hasil pencarian untuk: <code class="bg-slate-200 text-slate-900 px-1.5 py-0.5 rounded font-mono"><%= kataCari %></code>
-        (<%= produk.length %> ditemukan)
-      </p>
-    <% } %>
-
-    <!-- Grid Produk / Modul Fiqih -->
-    <% if (produk.length === 0) { %>
-      <div class="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">
-        Tidak ada modul yang cocok dengan kata kunci pencarian tersebut.
-      </div>
-    <% } %>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      <% produk.forEach(function (item) { %>
-        <article class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between overflow-hidden group">
-          <div class="p-5">
-            <!-- Header Kartu: Kategori & Format -->
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-50 text-emeraldFiqih-800 border border-emerald-200">
-                <%= item.kategori %>
-              </span>
-              <span class="text-[11px] font-mono text-slate-500">
-                <%= item.format || 'Digital' %>
-              </span>
+          <div class="grid lg:grid-cols-2 gap-4">
+            <div class="rounded-xl overflow-hidden border border-ink-950/15 bg-ink-950 text-paper-100">
+              <div class="px-4 py-2 border-b border-white/10 font-mono text-[11px] text-ink-400">
+                Live Status (/api/status)
+              </div>
+              <pre id="hero-status-json" class="p-4 font-mono text-[11px] leading-relaxed text-emerald-300 overflow-x-auto max-h-60">Menghubungkan ke /api/status...</pre>
             </div>
 
-            <!-- Judul Modul / Kitab -->
-            <h3 class="text-lg font-bold text-slate-900 group-hover:text-emeraldFiqih-700 transition-colors leading-snug">
-              <%= item.nama %>
-            </h3>
-
-            <!-- Penulis / Rujukan Utama -->
-            <p class="text-xs text-amber-600 font-medium mt-1">
-              Rujukan: <%= item.penulis || 'Pakar Fiqih Kontemporer' %>
-            </p>
-
-            <!-- Deskripsi -->
-            <p class="text-xs text-slate-600 mt-2.5 leading-relaxed line-clamp-3">
-              <%= item.deskripsi %>
-            </p>
-          </div>
-
-          <!-- Footer Kartu: Harga & Stok -->
-          <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between mt-2">
-            <div>
-              <p class="text-[11px] text-slate-500">Nilai Modul</p>
-              <p class="text-base font-extrabold text-slate-900">
-                <%= utils.formatRupiah(item.harga) %>
-              </p>
-            </div>
-            <div class="text-right flex items-center gap-2">
-              <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200 text-slate-700">
-                Stok <%= item.stok %>
-              </span>
-              <button
-                type="button"
-                class="btn-edit-produk text-[11px] bg-amber-500 hover:bg-amber-600 text-white px-2 py-1 rounded"
-                data-id="<%= item.id %>"
-                data-nama="<%= item.nama %>"
-                data-kategori="<%= item.kategori || '' %>"
-                data-penulis="<%= item.penulis || '' %>"
-                data-harga="<%= item.harga %>"
-                data-stok="<%= item.stok %>"
-                data-format="<%= item.format || '' %>">
-                Edit
-              </button>
-              <button
-                type="button"
-                class="btn-hapus-produk text-[11px] bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded"
-                data-id="<%= item.id %>">
-                Hapus
-              </button>
+            <div class="rounded-xl overflow-hidden border border-ink-950/15 bg-ink-950 text-paper-100">
+              <div class="px-4 py-2 border-b border-white/10 flex items-center justify-between font-mono text-[11px]">
+                <div class="flex items-center gap-2">
+                  <span id="api-active-url" class="text-white font-medium">/api/status</span>
+                  <span id="api-http-badge" class="text-emerald-400">HTTP 200 OK</span>
+                </div>
+                <span id="api-response-time" class="text-ink-400">- ms</span>
+              </div>
+              <pre id="api-console-output" class="p-4 font-mono text-[11px] leading-relaxed text-paper-200 whitespace-pre-wrap overflow-x-auto max-h-60">Pilih endpoint di atas untuk melihat respons JSON...</pre>
             </div>
           </div>
-        </article>
-      <% }); %>
+        </div>
+      </details>
     </div>
   </section>
 
-  <!-- TENTANG ARSITEKTUR & TIM KELAS E -->
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
-    <div class="bg-scholar-900 text-white rounded-2xl p-6 sm:p-8 border border-scholar-800 shadow-lg">
-      <div class="grid md:grid-cols-3 gap-6 text-sm">
-        <div class="space-y-2">
-          <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
-            1
-          </div>
-          <h4 class="font-bold text-white text-base">Arsitektur MVC Terpisah</h4>
-          <p class="text-slate-300 text-xs leading-relaxed">
-            Pemisahan tanggung jawab yang jelas antara Controller (routing logic), Model (data abstraction), View (template EJS), Middleware (logger request), dan Utils (helper format).
-          </p>
-        </div>
-
-        <div class="space-y-2">
-          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-            2
-          </div>
-          <h4 class="font-bold text-white text-base">Middleware Logger Real-Time</h4>
-          <p class="text-slate-300 text-xs leading-relaxed">
-            Mencatat setiap HTTP Method, endpoint yang dituju, status respon HTTP, durasi eksekusi millisecond, dan timestamp ke console backend serta disimpan ke <code>logs/logger.md</code>.
-          </p>
-        </div>
-
-        <div class="space-y-2">
-          <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold">
-            3
-          </div>
-          <h4 class="font-bold text-white text-base">Fondasi Proyek Berkelanjutan</h4>
-          <p class="text-slate-300 text-xs leading-relaxed">
-            Dirancang untuk dilanjutkan pada perkuliahan PPAW berikutnya, mengintegrasikan RAG (Retrieval-Augmented Generation) Gemini AI dengan data fatwa fiqih kontemporer.
-          </p>
-        </div>
+  <!-- MODAL FORM CRUD (transitions.dev 06-modal) -->
+  <div id="modal-crud" class="t-modal-backdrop fixed inset-0 bg-ink-950/50 hidden items-center justify-center z-50 px-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="t-modal bg-white border border-ink-950/15 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-ink-950/10 flex justify-between items-center bg-paper-100">
+        <h3 id="modal-title" class="text-base font-semibold text-ink-950">Tambah Modul</h3>
+        <button type="button" onclick="tutupModal()" class="text-ink-500 hover:text-ink-950 text-lg leading-none px-1" aria-label="Tutup">&times;</button>
       </div>
-    </div>
-  </section>
-    <!-- MODAL FORM CRUD -->
-  <div id="modal-crud" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 px-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-        <h3 id="modal-title" class="font-bold text-slate-800">Tambah Data</h3>
-        <button onclick="tutupModal()" class="text-slate-400 hover:text-slate-600">&times;</button>
-      </div>
-      <form id="form-crud" onsubmit="simpanData(event)" class="p-5 space-y-3">
+      <form id="form-crud" onsubmit="simpanData(event)" class="p-6 space-y-3.5">
         <input type="hidden" id="form-id">
         <div id="modal-error" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-lg p-3 whitespace-pre-line"></div>
-        
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Modul</label>
-          <input type="text" id="form-nama" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
-        </div>
-        
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
-            <input type="text" id="form-kategori" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Format</label>
-            <input type="text" id="form-format" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-        </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Penulis/Rujukan</label>
-          <input type="text" id="form-penulis" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+          <label class="block font-mono text-[11px] uppercase tracking-wider text-ink-500 mb-1">Nama Modul</label>
+          <input type="text" id="form-nama" required class="w-full text-sm bg-paper-100 border border-ink-950/15 rounded-lg px-3 py-2 focus:border-emeraldFiqih-700 focus:bg-white outline-none">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Harga (Rp)</label>
-            <input type="number" id="form-harga" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+            <label class="block font-mono text-[11px] uppercase tracking-wider text-ink-500 mb-1">Kategori</label>
+            <input type="text" id="form-kategori" required class="w-full text-sm bg-paper-100 border border-ink-950/15 rounded-lg px-3 py-2 focus:border-emeraldFiqih-700 focus:bg-white outline-none">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Stok</label>
-            <input type="number" id="form-stok" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+            <label class="block font-mono text-[11px] uppercase tracking-wider text-ink-500 mb-1">Format</label>
+            <input type="text" id="form-format" required class="w-full text-sm bg-paper-100 border border-ink-950/15 rounded-lg px-3 py-2 focus:border-emeraldFiqih-700 focus:bg-white outline-none">
           </div>
         </div>
-        
+
+        <div>
+          <label class="block font-mono text-[11px] uppercase tracking-wider text-ink-500 mb-1">Penulis / Rujukan</label>
+          <input type="text" id="form-penulis" required class="w-full text-sm bg-paper-100 border border-ink-950/15 rounded-lg px-3 py-2 focus:border-emeraldFiqih-700 focus:bg-white outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-mono text-[11px] uppercase tracking-wider text-ink-500 mb-1">Harga (Rp)</label>
+            <input type="number" id="form-harga" required class="w-full text-sm bg-paper-100 border border-ink-950/15 rounded-lg px-3 py-2 focus:border-emeraldFiqih-700 focus:bg-white outline-none">
+          </div>
+          <div>
+            <label class="block font-mono text-[11px] uppercase tracking-wider text-ink-500 mb-1">Stok</label>
+            <input type="number" id="form-stok" required class="w-full text-sm bg-paper-100 border border-ink-950/15 rounded-lg px-3 py-2 focus:border-emeraldFiqih-700 focus:bg-white outline-none">
+          </div>
+        </div>
+
         <div class="pt-3 flex justify-end gap-2">
-          <button type="button" onclick="tutupModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-emeraldFiqih-700 hover:bg-emeraldFiqih-800 rounded-lg">Simpan</button>
+          <button type="button" onclick="tutupModal()" class="px-4 py-2 text-xs font-medium text-ink-700 bg-paper-200 hover:bg-paper-300 rounded-full transition-colors">Batal</button>
+          <button type="submit" class="px-5 py-2 text-xs font-medium text-white bg-emeraldFiqih-700 hover:bg-emeraldFiqih-800 rounded-full transition-colors">Simpan</button>
         </div>
       </form>
     </div>
   </div>
 </main>
 
-<!-- CLIENT JAVASCRIPT: TESTER API & LIVE STATUS -->
 <script>
-  // 1. Letakkan fungsi hapusData di LUAR (function() {...}) agar bersifat global
-  async function hapusData(id) {
-    const konfirmasi = confirm('Apakah kamu yakin ingin menghapus data ini?');
-    if (!konfirmasi) return;
+  // Intro Stagger + WebGL2 Atmospheric Mint/Sky-to-White Shader + Scroll Parallax
+  (function () {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const introBody = document.getElementById('intro-hero-body');
+    const introStage = document.getElementById('intro-stage');
 
+    requestAnimationFrame(() => {
+      if (introBody) introBody.classList.add('is-shown');
+    });
+
+    const canvas = document.getElementById('intro-webgl');
+    if (canvas && !prefersReduced) {
+      const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'low-power' });
+      if (gl) {
+        const vs = `#version 300 es
+        in vec2 a_pos;
+        out vec2 v_uv;
+        void main() {
+          v_uv = a_pos * 0.5 + 0.5;
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }`;
+        const fs = `#version 300 es
+        precision highp float;
+        in vec2 v_uv;
+        out vec4 outColor;
+        uniform float u_time;
+        uniform vec2 u_mouse;
+        uniform vec2 u_res;
+
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        void main() {
+          vec2 uv = v_uv;
+          float aspect = u_res.x / max(u_res.y, 1.0);
+          vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+          vec2 m = vec2((u_mouse.x - 0.5) * aspect, (1.0 - u_mouse.y) - 0.5);
+          float wake = exp(-dot(p - m, p - m) * 4.2);
+
+          float wave = sin(p.x * 2.1 + u_time * 0.35) * 0.14 + noise(p * 1.8 + vec2(u_time * 0.06)) * 0.25;
+          vec3 skyMist = vec3(0.847, 0.929, 0.902);   // soft sage-mint sky wash
+          vec3 sunGlow = vec3(0.953, 0.976, 0.965);   // airy mint white
+          vec3 pureWhite = vec3(1.0, 1.0, 1.0);       // #FFFFFF fade at bottom
+
+          vec3 topWash = mix(skyMist, sunGlow, clamp(uv.x * 0.35 + wave + wake * 0.25, 0.0, 1.0));
+          float fadeToWhite = smoothstep(0.08, 0.88, uv.y);
+          vec3 col = mix(pureWhite, topWash, fadeToWhite);
+          outColor = vec4(col, 1.0);
+        }`;
+
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+        };
+        const vsh = compile(gl.VERTEX_SHADER, vs);
+        const fsh = compile(gl.FRAGMENT_SHADER, fs);
+        if (vsh && fsh) {
+          const prog = gl.createProgram();
+          gl.attachShader(prog, vsh);
+          gl.attachShader(prog, fsh);
+          gl.linkProgram(prog);
+          gl.useProgram(prog);
+
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+          const posLoc = gl.getAttribLocation(prog, 'a_pos');
+          gl.enableVertexAttribArray(posLoc);
+          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+          const uTime = gl.getUniformLocation(prog, 'u_time');
+          const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+          const uRes = gl.getUniformLocation(prog, 'u_res');
+
+          let mx = 0.5, my = 0.5, tmx = 0.5, tmy = 0.5;
+          const resize = () => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            canvas.width = Math.floor(canvas.clientWidth * dpr);
+            canvas.height = Math.floor(canvas.clientHeight * dpr);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+          };
+          resize();
+          window.addEventListener('resize', resize, { passive: true });
+          window.addEventListener('pointermove', (e) => {
+            const r = introStage.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            tmx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            tmy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+          }, { passive: true });
+
+          const t0 = performance.now();
+          const tick = (now) => {
+            mx += (tmx - mx) * 0.08;
+            my += (tmy - my) * 0.08;
+            gl.uniform1f(uTime, (now - t0) * 0.001);
+            gl.uniform2f(uMouse, mx, my);
+            gl.uniform2f(uRes, canvas.width, canvas.height);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+      }
+    }
+
+    if (!prefersReduced && introBody && introStage) {
+      window.addEventListener('scroll', () => {
+        const y = window.scrollY;
+        const h = introStage.offsetHeight || window.innerHeight;
+        const p = Math.min(1, Math.max(0, y / h));
+        introBody.style.transform = `translateY(${(p * 36).toFixed(1)}px) scale(${(1 - p * 0.03).toFixed(3)})`;
+        introBody.style.opacity = String(Math.max(0, 1 - p * 1.25).toFixed(3));
+      }, { passive: true });
+    }
+
+    const reveals = document.querySelectorAll('.reveal-section');
+    if ('IntersectionObserver' in window && !prefersReduced) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      reveals.forEach((el) => io.observe(el));
+    } else {
+      reveals.forEach((el) => el.classList.add('is-visible'));
+    }
+  })();
+
+  // 1. CRUD Handlers & Modal
+  async function hapusData(id) {
+    if (!confirm('Apakah Anda yakin ingin menghapus modul ini dari database?')) return;
     try {
-      const res = await fetch(`/api/produk/${id}`, {
-        method: 'DELETE' // Menggunakan HTTP method DELETE sesuai instruksi PPAW.md
-      });
-      const result = await res.json();
-      
+      const res = await fetch('/api/produk/' + id, { method: 'DELETE' });
       if (res.ok) {
-        alert('Data berhasil dihapus!');
-        window.location.reload(); // Refresh halaman agar data terbaru dari database termuat
+        window.location.reload();
       } else {
-        alert('Gagal menghapus data: ' + result.error);
+        alert('Gagal menghapus data.');
       }
     } catch (err) {
       alert('Terjadi kesalahan jaringan.');
@@ -373,6 +594,7 @@
   const modal = document.getElementById('modal-crud');
   const form = document.getElementById('form-crud');
   const modalError = document.getElementById('modal-error');
+  const modalCloseMs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--modal-close-dur')) || 150;
 
   function sembunyikanErrorModal() {
     modalError.classList.add('hidden');
@@ -384,13 +606,18 @@
     modalError.classList.remove('hidden');
   }
 
+  function openModalSurface() {
+    modal.classList.remove('hidden', 'is-closing');
+    modal.classList.add('flex');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
   function bukaModalTambah() {
     document.getElementById('modal-title').textContent = 'Tambah Modul Baru';
     form.reset();
     sembunyikanErrorModal();
     document.getElementById('form-id').value = '';
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    openModalSurface();
   }
 
   function bukaModalEdit(id, nama, kategori, penulis, harga, stok, format) {
@@ -403,13 +630,16 @@
     document.getElementById('form-harga').value = harga;
     document.getElementById('form-stok').value = stok;
     document.getElementById('form-format').value = format;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    openModalSurface();
   }
 
   function tutupModal() {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    modal.classList.remove('is-open');
+    modal.classList.add('is-closing');
+    setTimeout(() => {
+      modal.classList.remove('is-closing', 'flex');
+      modal.classList.add('hidden');
+    }, modalCloseMs);
   }
 
   async function simpanData(e) {
@@ -422,10 +652,10 @@
       nama: document.getElementById('form-nama').value,
       kategori: document.getElementById('form-kategori').value,
       penulis: document.getElementById('form-penulis').value,
-      harga: parseInt(document.getElementById('form-harga').value),
-      stok: parseInt(document.getElementById('form-stok').value),
+      harga: parseInt(document.getElementById('form-harga').value, 10),
+      stok: parseInt(document.getElementById('form-stok').value, 10),
       format: document.getElementById('form-format').value,
-      deskripsi: 'Deskripsi standar ditambahkan dari frontend.' // Default statis atau bisa ditambahkan inputnya
+      deskripsi: 'Deskripsi standar ditambahkan dari frontend.'
     };
 
     sembunyikanErrorModal();
@@ -435,9 +665,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      
+
       if (res.ok) {
-        alert('Data berhasil disimpan!');
         window.location.reload();
       } else {
         const data = await res.json();
@@ -464,7 +693,7 @@
     }
   });
 
-  // 2. Blok fungsi bawaan (IIFE) tetap di bawah
+  // 2. Live Status & REST API Console
   (function () {
     const heroOutput = document.getElementById('hero-status-json');
     const heroPill = document.getElementById('hero-status-pill');
@@ -480,34 +709,32 @@
     const btnCallProduk = document.getElementById('btn-call-produk');
     const btnCallProdukArray = document.getElementById('btn-call-produk-array');
 
-    // Fungsi fetch status server untuk Hero
     async function fetchHeroStatus() {
       try {
         heroPill.textContent = 'Memeriksa...';
-        heroPill.className = 'px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300';
-        
+        heroPill.className = 'text-ink-500 font-medium';
+
         const res = await fetch('/api/status');
         const data = await res.json();
-        
+
         heroOutput.textContent = JSON.stringify(data, null, 2);
-        heroPill.textContent = 'Server Online';
-        heroPill.className = 'px-2 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-700';
+        heroPill.textContent = 'Aktif · 200 OK';
+        heroPill.className = 'text-emeraldFiqih-700 font-medium';
         if (data.uptimeDetik !== undefined) {
           heroUptime.textContent = data.uptimeDetik + ' detik';
         }
       } catch (err) {
         heroOutput.textContent = 'Gagal menghubungi /api/status. Pastikan server aktif.';
         heroPill.textContent = 'Offline';
-        heroPill.className = 'px-2 py-0.5 rounded text-[10px] bg-rose-950 text-rose-300 border border-rose-700';
+        heroPill.className = 'text-rose-700 font-medium';
       }
     }
 
-    // Fungsi umum untuk tester playground
     async function testEndpoint(url) {
       activeUrlLabel.textContent = url;
       consoleOutput.textContent = 'Mengirim HTTP GET ' + url + ' ...';
-      httpBadge.textContent = 'Requesting...';
-      httpBadge.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold';
+      httpBadge.textContent = 'Meminta...';
+      httpBadge.className = 'text-ink-400';
       responseTimeLabel.textContent = '...';
 
       const t0 = performance.now();
@@ -518,15 +745,13 @@
         const json = await res.json();
 
         httpBadge.textContent = 'HTTP ' + res.status + ' ' + (res.ok ? 'OK' : 'Error');
-        httpBadge.className = res.ok
-          ? 'px-2 py-0.5 rounded bg-emerald-900 text-emerald-300 text-[10px] font-semibold'
-          : 'px-2 py-0.5 rounded bg-rose-900 text-rose-300 text-[10px] font-semibold';
+        httpBadge.className = res.ok ? 'text-emerald-400' : 'text-rose-400';
 
         responseTimeLabel.textContent = duration + ' ms';
         consoleOutput.textContent = JSON.stringify(json, null, 2);
       } catch (err) {
         httpBadge.textContent = 'Fetch Error';
-        httpBadge.className = 'px-2 py-0.5 rounded bg-rose-900 text-rose-300 text-[10px] font-semibold';
+        httpBadge.className = 'text-rose-400';
         consoleOutput.textContent = 'Terjadi kesalahan saat memanggil endpoint: ' + err.message;
       }
     }
@@ -536,7 +761,6 @@
     btnCallProduk.addEventListener('click', () => testEndpoint('/api/produk'));
     btnCallProdukArray.addEventListener('click', () => testEndpoint('/api/produk?format=array'));
 
-    // Jalankan pertama kali saat halaman dimuat
     fetchHeroStatus();
   })();
 </script>
