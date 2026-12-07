@@ -65,10 +65,15 @@ module.exports = async (req, res, next) => {
 
   if (!SAPAAN.test(message) && !TOPIK.test(message)) {
     if (AMBIGU_PATTERNS.test(message)) return tolak(MSG_KLARIFIKASI_AMBIGU, 'ambiguous');
-    // Fallback: apakah ada kata yang cocok dengan isi katalog di database?
+    // Fallback: cek kecocokan dengan katalog produk atau isi kitab di fatwa_chunk
     try {
       const { hasil } = await ChatModel.searchCatalog(message, 1);
-      if (!hasil.length) return tolak(MSG_TOLAK_KONTEKS, 'out_of_context');
+      if (!hasil.length) {
+        const chunks = typeof ChatModel.searchChunks === 'function'
+          ? await ChatModel.searchChunks(message, 1)
+          : [];
+        if (!chunks.length) return tolak(MSG_TOLAK_KONTEKS, 'out_of_context');
+      }
     } catch (err) {
       return next(err);
     }
