@@ -7,6 +7,8 @@ const MSG_TOLAK_INJEKSI =
   'Maaf, saya tidak dapat memenuhi permintaan tersebut. Saya hanya dapat membantu menjawab pertanyaan seputar fiqih kontemporer dan informasi yang tersedia di aplikasi FiqihAI.';
 const MSG_TOLAK_KONTEKS =
   'Maaf, pertanyaan tersebut di luar cakupan FiqihAI. Saya hanya dapat membantu seputar fiqih kontemporer (ibadah, zakat, muamalah, dsb.) dan modul/buku rujukan yang tersedia di aplikasi ini. Silakan ajukan pertanyaan terkait topik tersebut.';
+const MSG_KLARIFIKASI_AMBIGU =
+  'Pertanyaan Anda masih kurang spesifik. Mohon sebutkan topik fiqih (misalnya zakat profesi, rukun Islam, wudhu, maqashid syariah) atau judul modul/buku tertentu yang ingin Anda tanyakan.';
 
 // Pola prompt injection umum (Indonesia & Inggris)
 const INJECTION_PATTERNS = [
@@ -39,6 +41,7 @@ const TOPIK = new RegExp(
   'i'
 );
 const SAPAAN = /^(halo|hai|hi|hello|assalamu'?alaikum|assalamualaikum|salam|selamat (pagi|siang|sore|malam)|terima kasih|makasih|syukron|jazakallah)\b/i;
+const AMBIGU_PATTERNS = /^(mana yang|yang mana|jelaskan (bagian|hal|poin|itu|tersebut)|maksudnya|contohnya)\b/i;
 
 module.exports = async (req, res, next) => {
   const raw = req.body && req.body.message;
@@ -61,6 +64,7 @@ module.exports = async (req, res, next) => {
   if (INJECTION_PATTERNS.some((re) => re.test(message))) return tolak(MSG_TOLAK_INJEKSI, 'prompt_injection');
 
   if (!SAPAAN.test(message) && !TOPIK.test(message)) {
+    if (AMBIGU_PATTERNS.test(message)) return tolak(MSG_KLARIFIKASI_AMBIGU, 'ambiguous');
     // Fallback: apakah ada kata yang cocok dengan isi katalog di database?
     try {
       const { hasil } = await ChatModel.searchCatalog(message, 1);
