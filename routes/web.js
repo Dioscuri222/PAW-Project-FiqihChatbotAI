@@ -5,9 +5,16 @@ const securityDemoController = require('../controllers/securityDemoController');
 
 const router = express.Router();
 
+function onlyNonProduction(req, res, next) {
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_SECURITY_DEMO !== 'true') {
+    return res.status(404).send('Halaman tidak ditemukan');
+  }
+  next();
+}
+
 router.get('/', homeController.index);
 router.get('/chat', chatController.page);
-router.get('/demo-keamanan', securityDemoController.page);
-router.post('/demo-keamanan', securityDemoController.submit);
+router.get('/demo-keamanan', onlyNonProduction, securityDemoController.page);
+router.post('/demo-keamanan', onlyNonProduction, securityDemoController.submit);
 
 module.exports = router;

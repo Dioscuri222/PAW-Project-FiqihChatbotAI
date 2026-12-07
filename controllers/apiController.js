@@ -21,7 +21,8 @@ exports.produk = async (req, res) => {
     if (req.query.format === 'array') return res.json(data);
     res.json({ sukses: true, jumlah: data.length, data });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('[api] Gagal mengambil produk:', err);
+    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   }
 };
 
@@ -29,26 +30,40 @@ exports.getProdukById = async (req, res) => {
   try {
     const data = await ProdukModel.getById(req.params.id);
     data ? res.json(data) : res.status(404).json({ pesan: 'Tidak ditemukan' });
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  } catch (err) {
+    console.error('[api] Gagal mengambil detail produk:', err);
+    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
+  }
 };
 
 exports.createProduk = async (req, res) => {
   try {
     const newData = await ProdukModel.create(req.body);
     res.status(201).json({ sukses: true, data: newData });
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  } catch (err) {
+    console.error('[api] Gagal membuat produk:', err);
+    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
+  }
 };
 
 exports.updateProduk = async (req, res) => {
   try {
     const updatedData = await ProdukModel.update(req.params.id, req.body);
+    if (!updatedData) return res.status(404).json({ sukses: false, pesan: 'Tidak ditemukan' });
     res.json({ sukses: true, data: updatedData });
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  } catch (err) {
+    console.error('[api] Gagal memperbarui produk:', err);
+    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
+  }
 };
 
 exports.deleteProduk = async (req, res) => {
   try {
-    await ProdukModel.delete(req.params.id);
+    const deletedCount = await ProdukModel.delete(req.params.id);
+    if (deletedCount === 0) return res.status(404).json({ sukses: false, pesan: 'Tidak ditemukan' });
     res.json({ sukses: true, pesan: 'Data dihapus' });
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  } catch (err) {
+    console.error('[api] Gagal menghapus produk:', err);
+    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
+  }
 };

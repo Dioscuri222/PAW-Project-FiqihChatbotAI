@@ -16,8 +16,11 @@ if (!fs.existsSync(logPath)) {
   );
 }
 
-// Escape karakter "|" agar format tabel Markdown tidak rusak
-const escapeMarkdown = (text) => String(text).replace(/\|/g, '%7C');
+// Escape karakter "|" serta hapus newline agar format tabel Markdown tidak rusak
+const escapeMarkdown = (text) =>
+  String(text).replace(/[\r\n]+/g, ' ').replace(/\|/g, '%7C');
+
+const MAX_LOG_BYTES = 5 * 1024 * 1024; // batas 5 MB agar file log tidak membengkak tanpa batas
 
 module.exports = (req, res, next) => {
   const waktuMulai = process.hrtime.bigint();
@@ -31,7 +34,11 @@ module.exports = (req, res, next) => {
     const logConsole = utils.formatLogTerminal(req.method, req.originalUrl, res.statusCode, durasiMs);
     console.log(logConsole);
 
-    // 2. Simpan rekaman log ke berkas logs/logger.md
+    // 2. Simpan rekaman log ke berkas logs/logger.md (jaga batas ukuran berkas)
+    try {
+      if (fs.existsSync(logPath) && fs.statSync(logPath).size > MAX_LOG_BYTES) return;
+    } catch (_) {}
+
     const logBaris =
       `| ${timestampISO} | ${req.method} | ${escapeMarkdown(req.originalUrl)} ` +
       `| ${res.statusCode} | ${durasiMs.toFixed(1)} ms | ${escapeMarkdown(req.ip)} |\n`;

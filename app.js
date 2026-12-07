@@ -57,13 +57,15 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Menjalankan Server
-app.listen(config.port, () => {
-  console.log(`====================================================`);
-  console.log(`  ${config.appTitle}`);
-  console.log(`  Kelas: ${config.kelas} | Metode: ${config.metodePengembangan}`);
-  console.log(`  Server aktif di http://localhost:${config.port}`);
-  console.log(`====================================================`);
-});
+// Menjalankan Server hanya saat file ini dijalankan langsung (bukan saat di-require oleh test)
+if (require.main === module) {
+  app.listen(config.port, () => {
+    console.log(`====================================================`);
+    console.log(`  ${config.appTitle}`);
+    console.log(`  Kelas: ${config.kelas} | Metode: ${config.metodePengembangan}`);
+    console.log(`  Server aktif di http://localhost:${config.port}`);
+    console.log(`====================================================`);
+  });
+}
 
 module.exports = app;

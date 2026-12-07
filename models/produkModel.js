@@ -7,9 +7,10 @@ const ProdukModel = {
     return result.rows;
   },
   async search(kataKunci) {
-    const pola = `%${String(kataKunci || '').trim()}%`;
+    const escaped = String(kataKunci || '').trim().replace(/[\\%_]/g, '\\$&');
+    const pola = `%${escaped}%`;
     const result = await db.query(
-      'SELECT * FROM produk WHERE nama ILIKE $1 OR kategori ILIKE $1 OR penulis ILIKE $1 OR deskripsi ILIKE $1 ORDER BY id ASC',
+      "SELECT * FROM produk WHERE nama ILIKE $1 ESCAPE '\\' OR kategori ILIKE $1 ESCAPE '\\' OR penulis ILIKE $1 ESCAPE '\\' OR deskripsi ILIKE $1 ESCAPE '\\' ORDER BY id ASC",
       [pola]
     );
     return result.rows;
@@ -33,7 +34,8 @@ const ProdukModel = {
     return result.rows[0];
   },
   async delete(id) {
-    await db.query('DELETE FROM produk WHERE id = $1', [id]);
+    const result = await db.query('DELETE FROM produk WHERE id = $1', [id]);
+    return result.rowCount;
   }
 };
 module.exports = ProdukModel;

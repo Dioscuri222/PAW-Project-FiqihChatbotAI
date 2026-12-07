@@ -18,6 +18,7 @@ exports.index = async (req, res) => {
 
     res.render('index', viewData);
   } catch (err) {
-    res.status(500).send("Gagal memuat halaman: " + err.message);
+    console.error('[home] Gagal memuat halaman:', err);
+    res.status(500).send('Gagal memuat halaman.');
   }
 };
