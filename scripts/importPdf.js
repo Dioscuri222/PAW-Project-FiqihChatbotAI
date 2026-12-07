@@ -94,7 +94,7 @@ function pecah(teks) {
   return hasil.filter(Boolean);
 }
 
-(async () => {
+async function main() {
   const args = process.argv.slice(2);
   const skipExisting = args.includes('--skip-existing');
   const folderArg = args.find((a) => !a.startsWith('--'));
@@ -147,20 +147,43 @@ function pecah(teks) {
       process.stdout.write(`${sumber} ... `);
       try {
         const halaman = isMd ? bacaHalamanMarkdown(fullPath) : await bacaHalamanPdf(fullPath);
-        await db.query('DELETE FROM fatwa_chunk WHERE sumber = $1', [sumber]);
-        let jumlah = 0;
+        const rowsToInsert = [];
         let kosong = 0;
         for (const hal of halaman) {
           const teks = bersihkan(hal.teks);
           if (teks.length < 30) { kosong++; continue; }
           for (const c of pecah(teks)) {
-            await db.query('INSERT INTO fatwa_chunk (sumber, halaman, isi) VALUES ($1, $2, $3)', [sumber, hal.nomor, c]);
-            jumlah++;
+            rowsToInsert.push([sumber, hal.nomor, c]);
           }
         }
+
+        const client = await db.connect();
+        try {
+          await client.query('BEGIN');
+          await client.query('DELETE FROM fatwa_chunk WHERE sumber = $1', [sumber]);
+          const BATCH = 100;
+          for (let i = 0; i < rowsToInsert.length; i += BATCH) {
+            const slice = rowsToInsert.slice(i, i + BATCH);
+            const placeholders = slice
+              .map((_, idx) => `($${idx * 3 + 1}, $${idx * 3 + 2}, $${idx * 3 + 3})`)
+              .join(', ');
+            const params = slice.flat();
+            await client.query(
+              `INSERT INTO fatwa_chunk (sumber, halaman, isi) VALUES ${placeholders}`,
+              params
+            );
+          }
+          await client.query('COMMIT');
+        } catch (txErr) {
+          await client.query('ROLLBACK').catch(() => {});
+          throw txErr;
+        } finally {
+          client.release();
+        }
+
         imported++;
-        console.log(`${halaman.length} halaman, ${jumlah} potongan` + (kosong ? ` (${kosong} halaman kosong/tanpa teks)` : ''));
-        if (jumlah === 0) console.warn('  PERINGATAN: tidak ada teks terbaca. PDF mungkin hasil scan (gambar) dan perlu OCR.');
+        console.log(`${halaman.length} halaman, ${rowsToInsert.length} potongan` + (kosong ? ` (${kosong} halaman kosong/tanpa teks)` : ''));
+        if (rowsToInsert.length === 0) console.warn('  PERINGATAN: tidak ada teks terbaca. PDF mungkin hasil scan (gambar) dan perlu OCR.');
       } catch (err) {
         console.log('GAGAL: ' + err.message);
       }
@@ -183,4 +206,15 @@ function pecah(teks) {
     ]);
     process.exit(process.exitCode || 0);
   }
-})();
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  bersihkan,
+  pecah,
+  ambilSumberMarkdown,
+  bacaHalamanMarkdown,
+};

@@ -26,3 +26,8 @@ CREATE TABLE IF NOT EXISTS fatwa_chunk (
     halaman INT NOT NULL,
     isi TEXT NOT NULL
 );
+
+-- Indeks untuk mempercepat pencarian RAG (ILIKE) & daftar sumber kitab
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX IF NOT EXISTS idx_fatwa_chunk_sumber ON fatwa_chunk (sumber);
+CREATE INDEX IF NOT EXISTS idx_fatwa_chunk_isi_trgm ON fatwa_chunk USING gin (isi gin_trgm_ops);
