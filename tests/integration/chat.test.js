@@ -92,7 +92,9 @@ describe('Integration: Fitur Chat AI POST /api/chat', () => {
   });
 
   it('memblokir pertanyaan di luar konteks jika tidak ditemukan di katalog database', async () => {
-    vi.spyOn(db, 'query').mockResolvedValue({ rows: sampleProdukList });
+    vi.spyOn(db, 'query')
+      .mockResolvedValueOnce({ rows: sampleProdukList })
+      .mockResolvedValueOnce({ rows: [] });
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
     const response = await request(app)

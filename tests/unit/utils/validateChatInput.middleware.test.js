@@ -130,11 +130,12 @@ describe('middlewares/validateChatInput.js', () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
-  it('memblokir pertanyaan di luar konteks jika tidak ada kecocokan di katalog', async () => {
+  it('memblokir pertanyaan di luar konteks jika tidak ada kecocokan di katalog maupun fatwa_chunk', async () => {
     vi.spyOn(ChatModel, 'searchCatalog').mockResolvedValue({
       rows: [sampleProduk],
       hasil: [],
     });
+    vi.spyOn(ChatModel, 'searchChunks').mockResolvedValue([]);
     const req = { body: { message: invalidMessages.diLuarKonteks } };
     const res = createRes();
     const next = vi.fn();

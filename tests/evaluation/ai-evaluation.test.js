@@ -94,7 +94,9 @@ describe('Week 13 AI Evaluation: Input Categories, Guardrail & Error Handling', 
     });
 
     it('Input Di Luar Konteks (Layer 1 Middleware): "Siapa presiden pertama Indonesia?" diblokir tanpa memanggil Gemini', async () => {
-      vi.spyOn(db, 'query').mockResolvedValue({ rows: sampleProdukList });
+      vi.spyOn(db, 'query')
+        .mockResolvedValueOnce({ rows: sampleProdukList })
+        .mockResolvedValueOnce({ rows: [] });
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
       const res = await request(app)

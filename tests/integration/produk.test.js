@@ -76,7 +76,7 @@ describe('Integration: CRUD API /api/produk', () => {
   });
 
   it('DELETE /api/produk/:id berhasil menghapus modul', async () => {
-    vi.spyOn(db, 'query').mockResolvedValue({ rows: [] });
+    vi.spyOn(db, 'query').mockResolvedValue({ rows: [], rowCount: 1 });
 
     const response = await request(app).delete('/api/produk/1');
 
@@ -84,12 +84,13 @@ describe('Integration: CRUD API /api/produk', () => {
     expect(response.body).toEqual({ sukses: true, pesan: 'Data dihapus' });
   });
 
-  it('GET /api/produk mengembalikan 500 saat query database gagal', async () => {
+  it('GET /api/produk mengembalikan 500 dengan pesan generik saat query database gagal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(db, 'query').mockRejectedValue(new Error('PostgreSQL tidak tersedia'));
 
     const response = await request(app).get('/api/produk');
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: 'PostgreSQL tidak tersedia' });
+    expect(response.body).toEqual({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   });
 });

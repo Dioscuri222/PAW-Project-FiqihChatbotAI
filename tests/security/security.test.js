@@ -179,7 +179,9 @@ describe('Week 12 Security Tests (Validasi, Sanitasi, Escaping, SQLi, XSS, Heade
   describe('5. XSS & Security Headers', () => {
     it('POST /api/chat menolak payload XSS <script>alert(...)</script> dengan aman di backend', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
-      const querySpy = vi.spyOn(db, 'query').mockResolvedValue({ rows: sampleProdukList });
+      const querySpy = vi.spyOn(db, 'query')
+        .mockResolvedValueOnce({ rows: sampleProdukList })
+        .mockResolvedValueOnce({ rows: [] });
 
       const res = await request(app)
         .post('/api/chat')

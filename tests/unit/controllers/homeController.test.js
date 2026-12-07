@@ -29,7 +29,8 @@ describe('controllers/homeController.js', () => {
     });
   });
 
-  it('index mengembalikan HTTP 500 ketika gagal memuat data dari database', async () => {
+  it('index mengembalikan HTTP 500 dengan pesan generik ketika gagal memuat data dari database', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(ProdukModel, 'getAll').mockRejectedValue(new Error('Database offline'));
     const res = {
       render: vi.fn(),
@@ -40,6 +41,6 @@ describe('controllers/homeController.js', () => {
     await homeController.index({}, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.send).toHaveBeenCalledWith('Gagal memuat halaman: Database offline');
+    expect(res.send).toHaveBeenCalledWith('Gagal memuat halaman.');
   });
 });

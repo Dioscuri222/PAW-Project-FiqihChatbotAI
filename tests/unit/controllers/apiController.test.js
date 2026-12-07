@@ -57,14 +57,15 @@ describe('controllers/apiController.js', () => {
     expect(res.json).toHaveBeenCalledWith(sampleProdukList);
   });
 
-  it('produk mengembalikan 500 jika database error', async () => {
+  it('produk mengembalikan 500 dengan pesan generik jika database error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(ProdukModel, 'getAll').mockRejectedValue(new Error('DB gagal'));
     const res = createRes();
 
     await apiController.produk({ query: {} }, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ error: 'DB gagal' });
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   });
 
   it('getProdukById mengembalikan data produk jika ditemukan', async () => {
@@ -87,14 +88,15 @@ describe('controllers/apiController.js', () => {
     expect(res.json).toHaveBeenCalledWith({ pesan: 'Tidak ditemukan' });
   });
 
-  it('getProdukById mengembalikan 500 jika terjadi error', async () => {
+  it('getProdukById mengembalikan 500 dengan pesan generik jika terjadi error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(ProdukModel, 'getById').mockRejectedValue(new Error('Query error'));
     const res = createRes();
 
     await apiController.getProdukById({ params: { id: '1' } }, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ error: 'Query error' });
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   });
 
   it('createProduk menambahkan data baru dengan status 201', async () => {
@@ -109,14 +111,15 @@ describe('controllers/apiController.js', () => {
     expect(res.json).toHaveBeenCalledWith({ sukses: true, data: created });
   });
 
-  it('createProduk mengembalikan 500 jika insert gagal', async () => {
+  it('createProduk mengembalikan 500 dengan pesan generik jika insert gagal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(ProdukModel, 'create').mockRejectedValue(new Error('Insert gagal'));
     const res = createRes();
 
     await apiController.createProduk({ body: newProdukPayload }, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ error: 'Insert gagal' });
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   });
 
   it('updateProduk memperbarui data dan mengembalikan data terbaru', async () => {
@@ -130,18 +133,29 @@ describe('controllers/apiController.js', () => {
     expect(res.json).toHaveBeenCalledWith({ sukses: true, data: updated });
   });
 
-  it('updateProduk mengembalikan 500 jika update gagal', async () => {
+  it('updateProduk mengembalikan 404 jika produk tidak ditemukan', async () => {
+    vi.spyOn(ProdukModel, 'update').mockResolvedValue(undefined);
+    const res = createRes();
+
+    await apiController.updateProduk({ params: { id: '999' }, body: updateProdukPayload }, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'Tidak ditemukan' });
+  });
+
+  it('updateProduk mengembalikan 500 dengan pesan generik jika update gagal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(ProdukModel, 'update').mockRejectedValue(new Error('Update gagal'));
     const res = createRes();
 
     await apiController.updateProduk({ params: { id: '1' }, body: updateProdukPayload }, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ error: 'Update gagal' });
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   });
 
   it('deleteProduk menghapus data berdasarkan id', async () => {
-    vi.spyOn(ProdukModel, 'delete').mockResolvedValue(undefined);
+    vi.spyOn(ProdukModel, 'delete').mockResolvedValue(1);
     const res = createRes();
 
     await apiController.deleteProduk({ params: { id: '1' } }, res);
@@ -150,13 +164,24 @@ describe('controllers/apiController.js', () => {
     expect(res.json).toHaveBeenCalledWith({ sukses: true, pesan: 'Data dihapus' });
   });
 
-  it('deleteProduk mengembalikan 500 jika penghapusan gagal', async () => {
+  it('deleteProduk mengembalikan 404 jika id tidak ditemukan', async () => {
+    vi.spyOn(ProdukModel, 'delete').mockResolvedValue(0);
+    const res = createRes();
+
+    await apiController.deleteProduk({ params: { id: '999' } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'Tidak ditemukan' });
+  });
+
+  it('deleteProduk mengembalikan 500 dengan pesan generik jika penghapusan gagal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(ProdukModel, 'delete').mockRejectedValue(new Error('Delete gagal'));
     const res = createRes();
 
     await apiController.deleteProduk({ params: { id: '1' } }, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ error: 'Delete gagal' });
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   });
 });
