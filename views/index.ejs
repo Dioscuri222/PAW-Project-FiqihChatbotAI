@@ -46,7 +46,6 @@
     opacity: 0;
     transform: translateY(22px);
     transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: transform, opacity;
   }
   .reveal-section.is-visible {
     opacity: 1;
@@ -111,7 +110,7 @@
     </div>
 
     <!-- Floating Visual Flow Pill (Input -> Guardrail/RAG -> 3 Topik) -->
-    <div class="mt-12 mx-auto max-w-2xl bg-white/85 backdrop-blur-md border border-ink-950/[0.08] rounded-2xl p-4 sm:p-5 device-float text-left t-stagger-line t-stagger-line--3">
+    <div class="mt-12 mx-auto max-w-2xl bg-white/95 border border-ink-950/[0.08] rounded-2xl p-4 sm:p-5 device-float text-left t-stagger-line t-stagger-line--3">
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
         <div class="flex items-center gap-2.5 bg-paper-100 border border-ink-950/10 rounded-xl px-3.5 py-2.5 w-full sm:w-auto">
           <span class="w-2 h-2 rounded-full bg-emeraldFiqih-700 lane-dot"></span>
@@ -201,7 +200,7 @@
               </div>
               <div class="bg-emerald-100/90 border border-emerald-200 rounded-xl p-3 text-center space-y-1">
                 <p class="font-mono text-[10px] text-emerald-800">PostgreSQL</p>
-                <p class="text-xs font-bold text-ink-950">Top-3</p>
+                <p class="text-xs font-bold text-ink-950">Top-5</p>
                 <p class="text-[10px] text-emerald-900">Chunk PDF</p>
               </div>
               <div class="bg-rose-100/80 border border-rose-200 rounded-xl p-3 text-center space-y-1">
@@ -309,7 +308,8 @@
                   data-penulis="<%= item.penulis || '' %>"
                   data-harga="<%= item.harga %>"
                   data-stok="<%= item.stok %>"
-                  data-format="<%= item.format || '' %>">
+                  data-format="<%= item.format || '' %>"
+                  data-deskripsi="<%= item.deskripsi || '' %>">
                   Edit
                 </button>
                 <span class="text-ink-300" aria-hidden="true">|</span>
@@ -430,6 +430,11 @@
           </div>
         </div>
 
+        <div>
+          <label class="block font-mono text-[11px] uppercase tracking-wider text-ink-500 mb-1">Deskripsi</label>
+          <textarea id="form-deskripsi" rows="3" minlength="10" maxlength="2000" required class="w-full text-sm bg-paper-100 border border-ink-950/15 rounded-lg px-3 py-2 focus:border-emeraldFiqih-700 focus:bg-white outline-none resize-y" placeholder="Ringkasan isi modul (minimal 10 karakter)..."></textarea>
+        </div>
+
         <div class="pt-3 flex justify-end gap-2">
           <button type="button" onclick="tutupModal()" class="px-4 py-2 text-xs font-medium text-ink-700 bg-paper-200 hover:bg-paper-300 rounded-full transition-colors">Batal</button>
           <button type="submit" class="px-5 py-2 text-xs font-medium text-white bg-emeraldFiqih-700 hover:bg-emeraldFiqih-800 rounded-full transition-colors">Simpan</button>
@@ -521,9 +526,8 @@
 
           let mx = 0.5, my = 0.5, tmx = 0.5, tmy = 0.5;
           const resize = () => {
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            canvas.width = Math.floor(canvas.clientWidth * dpr);
-            canvas.height = Math.floor(canvas.clientHeight * dpr);
+            canvas.width = Math.max(1, Math.floor(canvas.clientWidth));
+            canvas.height = Math.max(1, Math.floor(canvas.clientHeight));
             gl.viewport(0, 0, canvas.width, canvas.height);
           };
           resize();
@@ -536,27 +540,49 @@
           }, { passive: true });
 
           const t0 = performance.now();
+          let heroVisible = true;
+          let rafId = null;
           const tick = (now) => {
+            rafId = null;
+            if (!heroVisible || document.hidden) return;
             mx += (tmx - mx) * 0.08;
             my += (tmy - my) * 0.08;
             gl.uniform1f(uTime, (now - t0) * 0.001);
             gl.uniform2f(uMouse, mx, my);
             gl.uniform2f(uRes, canvas.width, canvas.height);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-            requestAnimationFrame(tick);
+            rafId = requestAnimationFrame(tick);
           };
-          requestAnimationFrame(tick);
+          const startLoop = () => { if (!rafId && heroVisible && !document.hidden) rafId = requestAnimationFrame(tick); };
+          document.addEventListener('visibilitychange', startLoop);
+          if ('IntersectionObserver' in window && introStage) {
+            new IntersectionObserver((entries) => {
+              heroVisible = entries[0].isIntersecting;
+              startLoop();
+            }, { threshold: 0.01 }).observe(introStage);
+          }
+          startLoop();
         }
       }
     }
 
     if (!prefersReduced && introBody && introStage) {
+      let heroHeight = introStage.offsetHeight || window.innerHeight;
+      let scrollTicking = false;
+      window.addEventListener('resize', () => {
+        heroHeight = introStage.offsetHeight || window.innerHeight;
+      }, { passive: true });
       window.addEventListener('scroll', () => {
-        const y = window.scrollY;
-        const h = introStage.offsetHeight || window.innerHeight;
-        const p = Math.min(1, Math.max(0, y / h));
-        introBody.style.transform = `translateY(${(p * 36).toFixed(1)}px) scale(${(1 - p * 0.03).toFixed(3)})`;
-        introBody.style.opacity = String(Math.max(0, 1 - p * 1.25).toFixed(3));
+        if (scrollTicking) return;
+        scrollTicking = true;
+        requestAnimationFrame(() => {
+          scrollTicking = false;
+          const y = window.scrollY;
+          if (y > heroHeight + 40) return;
+          const p = Math.min(1, Math.max(0, y / heroHeight));
+          introBody.style.transform = `translateY(${(p * 36).toFixed(1)}px) scale(${(1 - p * 0.03).toFixed(3)})`;
+          introBody.style.opacity = String(Math.max(0, 1 - p * 1.25).toFixed(3));
+        });
       }, { passive: true });
     }
 
@@ -620,7 +646,7 @@
     openModalSurface();
   }
 
-  function bukaModalEdit(id, nama, kategori, penulis, harga, stok, format) {
+  function bukaModalEdit(id, nama, kategori, penulis, harga, stok, format, deskripsi) {
     document.getElementById('modal-title').textContent = 'Edit Modul';
     sembunyikanErrorModal();
     document.getElementById('form-id').value = id;
@@ -630,6 +656,7 @@
     document.getElementById('form-harga').value = harga;
     document.getElementById('form-stok').value = stok;
     document.getElementById('form-format').value = format;
+    document.getElementById('form-deskripsi').value = deskripsi || '';
     openModalSurface();
   }
 
@@ -655,7 +682,7 @@
       harga: parseInt(document.getElementById('form-harga').value, 10),
       stok: parseInt(document.getElementById('form-stok').value, 10),
       format: document.getElementById('form-format').value,
-      deskripsi: 'Deskripsi standar ditambahkan dari frontend.'
+      deskripsi: document.getElementById('form-deskripsi').value
     };
 
     sembunyikanErrorModal();
@@ -684,7 +711,7 @@
     const editBtn = e.target.closest('.btn-edit-produk');
     if (editBtn) {
       const d = editBtn.dataset;
-      bukaModalEdit(d.id, d.nama, d.kategori, d.penulis, d.harga, d.stok, d.format);
+      bukaModalEdit(d.id, d.nama, d.kategori, d.penulis, d.harga, d.stok, d.format, d.deskripsi);
       return;
     }
     const delBtn = e.target.closest('.btn-hapus-produk');
