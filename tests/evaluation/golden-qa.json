@@ -1,0 +1,86 @@
+[
+  {
+    "id": "QA-01",
+    "topik": "Zakat Profesi",
+    "question": "Bagaimana hukum zakat profesi?",
+    "expectedSource": "Hukum Zakat",
+    "expectedKeywords": ["profesi", "nisab", "gaji"]
+  },
+  {
+    "id": "QA-02",
+    "topik": "Zakat (Asnaf / Mustahik)",
+    "question": "Siapa saja golongan yang berhak menerima zakat?",
+    "expectedSource": "Hukum Zakat",
+    "expectedKeywords": ["fakir", "miskin", "zakat"]
+  },
+  {
+    "id": "QA-03",
+    "topik": "Maqashid Syariah",
+    "question": "Apa itu maqashid syariah menurut Yusuf Al-Qardhawi?",
+    "expectedSource": "Maqashid-syariah",
+    "expectedKeywords": ["maqashid", "syariah"]
+  },
+  {
+    "id": "QA-04",
+    "topik": "Rukun Islam",
+    "question": "rukun islam ada berapa?",
+    "expectedSource": "Tafsir Rukun Islam",
+    "expectedKeywords": ["rukun", "lima"]
+  },
+  {
+    "id": "QA-05",
+    "topik": "Syahadat",
+    "question": "Apa makna syahadat dalam rukun Islam?",
+    "expectedSource": "Tafsir Rukun Islam",
+    "expectedKeywords": ["syahadat", "tauhid"]
+  },
+  {
+    "id": "QA-06",
+    "topik": "Haji & Fatwa MUI",
+    "question": "Bagaimana ketentuan badal haji menurut fatwa MUI?",
+    "expectedSource": "FATWA-MUI-TENTANG-HAJI",
+    "expectedKeywords": ["badal", "haji"]
+  },
+  {
+    "id": "QA-07",
+    "topik": "Thawaf & Haji",
+    "question": "Apa syarat sah thawaf dalam ibadah haji?",
+    "expectedSource": "FATWA-MUI-TENTANG-HAJI",
+    "expectedKeywords": ["thawaf", "haji"]
+  },
+  {
+    "id": "QA-08",
+    "topik": "Bioetika Kontemporer",
+    "question": "Bagaimana penerapan kaidah fiqih pada bioetika kontemporer?",
+    "expectedSource": "bioetikakontemporer",
+    "expectedKeywords": ["bioetika", "kaidah"]
+  },
+  {
+    "id": "QA-09",
+    "topik": "Keuangan Digital Syariah",
+    "question": "Bagaimana prinsip keuangan digital syariah?",
+    "expectedSource": "Keuangan Digital Syariah",
+    "expectedKeywords": ["keuangan", "digital", "syariah"]
+  },
+  {
+    "id": "QA-10",
+    "topik": "Al-Wajibat (Kewajiban Muslim)",
+    "question": "Apa saja kewajiban dasar dalam kitab Al Wajibat?",
+    "expectedSource": "Al Wajibat",
+    "expectedKeywords": ["wajib"]
+  },
+  {
+    "id": "QA-11",
+    "topik": "Ijtihad & Perkembangan Fiqh",
+    "question": "Bagaimana pandangan Yusuf Qaradhawi tentang membuka pintu ijtihad?",
+    "expectedSource": "Fiqh Yusuf Qaradhawi",
+    "expectedKeywords": ["ijtihad", "fiqh"]
+  },
+  {
+    "id": "QA-12",
+    "topik": "Shalat (Tafsir Rukun Islam)",
+    "question": "Apa makna spiritual ibadah shalat?",
+    "expectedSource": "Tafsir Rukun Islam",
+    "expectedKeywords": ["shalat", "spiritual"]
+  }
+]
