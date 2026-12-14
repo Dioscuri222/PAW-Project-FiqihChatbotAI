@@ -1,19 +1,18 @@
-# Diagram Behavior — FiqihAI (`PAW-Project-FiqihChatbotAI`)
+# Behaviour Diagram — FiqihAI (`PAW-Project-FiqihChatbotAI`)
 
-Diagram ini mengikuti standar **OMG UML 2.5** dan sudah disinkronkan dengan implementasi penuh **Week 12 (Keamanan Web)**: `middlewares/securityHeaders.js`, `middlewares/validateProduk.js` (`sanitasiTeks`, validasi batas nilai & ID), `middlewares/validateChatInput.js`, pencarian aman `ProdukModel.search(q)`, lab keamanan `/demo-keamanan`, dan pengujian keamanan `tests/security/security.test.js`.
+Dokumen ini memuat **Kelompok Behaviour Diagram (Pemodelan Perilaku)** standar **OMG UML 2.5** dalam format **Mermaid** yang telah disinkronkan dengan implementasi terbaru (Week 7–13): `middlewares/securityHeaders.js`, `middlewares/validateProduk.js`, `middlewares/chatRateLimit.js`, `middlewares/validateChatInput.js` (guardrail 2 lapis + fallback `fatwa_chunk` + `AMBIGU_PATTERNS`), `services/geminiService.js` (fallback model + `usageMetadata`), impor PDF/Markdown transaksional, serta 16 suite pengujian Vitest (111 tes).
 
-Semua diagram tersedia dalam tiga bentuk: **Mermaid** (di bawah ini), berkas sumber **draw.io** (`.drawio`), dan ekspor gambar **PNG** (`.png`) di folder `uml/behavior/`.
+Urutan diagram mengikuti alur dari fungsionalitas pengguna menuju detail interaksi antar-objek:
+1. **2.1 Use Case Diagram**
+2. **2.2 Activity Diagram** (`POST /api/chat` dan CRUD Produk)
+3. **2.3 Sequence Diagram** (Aplikasi & Pengujian Otomatis)
+4. **2.4 State Machine Diagram**
 
 ---
 
-## B1. Use case diagram
+## 2.1 Use Case Diagram
 
-Aktor manusia (`Pengguna / Mahasiswa`, `Admin / Pengelola`, `Pengembang / Penguji`) dengan relasi **Actor Generalization** (`Admin --|> Pengguna`, sehingga Admin mewarisi `UC1` dan `UC3`), sistem eksternal `<<system>> Google Gemini API`, dan dekomposisi kontrol keamanan (`<<include>>`) yang akurat per modul.
-
-- Sumber draw.io: [B1-use-case-diagram.drawio](./B1-use-case-diagram.drawio)
-- Gambar PNG: [B1-use-case-diagram.png](./B1-use-case-diagram.png)
-
-![B1 Use Case Diagram](./B1-use-case-diagram.png)
+Menentukan batasan sistem, aktor (`Pengguna / Mahasiswa`, `Admin / Pengelola`, `Pengembang / Penguji`), relasi generalisasi aktor (`Admin --|> Pengguna`), sistem eksternal `<<system>> Google Gemini API`, dan relasi `<<include>>` untuk kontrol keamanan serta RAG.
 
 ```mermaid
 flowchart LR
@@ -26,14 +25,14 @@ flowchart LR
     UC1(["UC1. Lihat & Cari Katalog Modul (GET /, /api/produk?q=)"])
     UC2(["UC2. Kelola CRUD Produk Modul (POST/PUT/DELETE /api/produk)"])
     UC3(["UC3. Ajukan Pertanyaan Fiqih (GET /chat, POST /api/chat)"])
-    UC4a(["UC4a. Guardrail & Validasi Chat (validateChatInput)"])
+    UC4a(["UC4a. Rate Limit & Guardrail Chat (chatRateLimit, validateChatInput)"])
     UC4b(["UC4b. Validasi & Sanitasi Produk (validateProduk)"])
     UC5a(["UC5a. Query Produk Berparameter $1..$8 (ProdukModel)"])
-    UC5b(["UC5b. Query RAG Berparameter $1 (ChatModel)"])
+    UC5b(["UC5b. Query RAG pg_trgm & Daftar Kitab (ChatModel)"])
     UC6(["UC6. Escape Output HTML / Anti-XSS (esc, fmt, EJS)"])
-    UC7(["UC7. Impor Korpus PDF Kitab (npm run import-pdf)"])
-    UC8(["UC8. Jalankan Uji Otomatis & Keamanan (npm test / test:security)"])
-    UC9(["UC9. Uji Lab Sanitasi & Escaping (/demo-keamanan)"])
+    UC7(["UC7. Impor Korpus PDF & MD Transaksional (importPdf.js)"])
+    UC8(["UC8. Jalankan Uji Otomatis & Evaluasi AI/RAG (npm test, eval:rag, eval:ai)"])
+    UC9(["UC9. Uji Lab Sanitasi & Escaping (/demo-keamanan · non-prod)"])
   end
   P --> UC1
   P --> UC3
@@ -55,14 +54,11 @@ flowchart LR
 
 ---
 
-## B2a. Activity diagram: `POST /api/chat` (Guardrail, RAG, & Anti-XSS)
+## 2.2 Activity Diagram
 
-Alur lengkap dari input di `views/chat.ejs` melalui `securityHeaders`, `logger.js`, `validateChatInput`, `ChatModel`, dan `geminiService`, dengan **Merge Node** sebelum `Activity Final`.
+### 2.2a Activity Diagram: `POST /api/chat` (Rate Limit, Guardrail, RAG, & Anti-XSS)
 
-- Sumber draw.io: [B2a-activity-chat-rag.drawio](./B2a-activity-chat-rag.drawio)
-- Gambar PNG: [B2a-activity-chat-rag.png](./B2a-activity-chat-rag.png)
-
-![B2a Activity Diagram Chat RAG](./B2a-activity-chat-rag.png)
+Alur lengkap dari input di `views/chat.ejs` melalui `securityHeaders`, `logger.js`, `chatRateLimit`, `validateChatInput` (termasuk deteksi ambigu & fallback `fatwa_chunk`), `ChatModel`, dan `geminiService`, dengan **Merge Node** sebelum `Activity Final`.
 
 ```mermaid
 flowchart TD
@@ -70,16 +66,19 @@ flowchart TD
   A1 --> D1{"Input klien valid?<br/>(tidak kosong & <= 500)"}
   D1 -- "[Tidak]" --> E1["Tampilkan pesan peringatan di UI tanpa kirim request"]
   D1 -- "[Ya]" --> A2["Kirim POST /api/chat (limit 100 KB) → securityHeaders & logger.js"]
-  A2 --> D2{"validateChatInput:<br/>string valid & <= 500?"}
+  A2 --> D_RL{"Lolos chatRateLimit<br/>(<= 20 req/menit per IP)?"}
+  D_RL -- "[Melebihi]" --> E_RL["Respons 429 Too Many Requests"]
+  D_RL -- "[Lolos]" --> D2{"validateChatInput:<br/>string valid & <= 500?"}
   D2 -- "[Tidak]" --> E2["Respons 400 Bad Request (pesan validasi)"]
-  D2 -- "[Ya]" --> D3{"Lolos anti-prompt injection<br/>& topik/katalog?"}
-  D3 -- "[Melanggar]" --> E3["Blokir aman (blocked: true) & balas pesan penolakan sopan"]
-  D3 -- "[Lolos]" --> A3["ChatModel: searchCatalog() & searchChunks() ($1..$n)"]
-  A3 --> A4["geminiService.tanya(): context & panggil Gemini API (retry + fallback)"]
+  D2 -- "[Ya]" --> D3{"Lolos anti-injection, cek ambigu,<br/>& relevansi topik/katalog/fatwa_chunk?"}
+  D3 -- "[Ambigu / Melanggar]" --> E3["Balas aman (blocked: true: ambiguous / injection / out_of_context)"]
+  D3 -- "[Lolos]" --> A3["ChatModel: searchCatalog(), searchChunks(Top-5), & getChunkSources()"]
+  A3 --> A4["geminiService.tanya(): pisahkan konteks kitab vs katalog & panggil Gemini API"]
   A4 --> D4{"Gemini API berhasil?"}
-  D4 -- "[Gagal]" --> E4["Log detail di server saja; kirim 502/503/504 pesan umum"]
-  D4 -- "[Berhasil]" --> A5["200 OK: { reply, sources } → browser render via esc() + fmt()"]
+  D4 -- "[Gagal]" --> E4["Log detail di server; kirim 429/502/503/504 pesan informatif"]
+  D4 -- "[Berhasil]" --> A5["200 OK: { reply, sources, usage } → render aman via esc() + fmt()"]
   E1 --> M{" "}
+  E_RL --> M
   E2 --> M
   E3 --> M
   E4 --> M
@@ -87,16 +86,9 @@ flowchart TD
   M --> Z((Selesai))
 ```
 
----
+### 2.2b Activity Diagram: Validasi, Pencarian & CRUD Produk (`/api/produk` & `/?q=`)
 
-## B2b. Activity diagram: Validasi, Pencarian & CRUD Produk (`/api/produk` & `/?q=`)
-
-Alur pencarian katalog (`GET /?q=`, `GET /api/produk?q=`) dan CRUD produk dengan middleware `securityHeaders`, `validateProduk` (`validasiIdProduk`, `validasiBodyProduk`, `sanitasiTeks`), query berparameter `$1..$8` di `ProdukModel`, dan **Merge Node** sebelum `Activity Final`.
-
-- Sumber draw.io: [B2b-activity-crud-produk-keamanan.drawio](./B2b-activity-crud-produk-keamanan.drawio)
-- Gambar PNG: [B2b-activity-crud-produk-keamanan.png](./B2b-activity-crud-produk-keamanan.png)
-
-![B2b Activity Diagram CRUD Produk](./B2b-activity-crud-produk-keamanan.png)
+Alur pencarian katalog (`GET /?q=`, `GET /api/produk?q=`) dan CRUD produk dengan middleware `securityHeaders`, `validateProduk`, query berparameter `$1..$8` di `ProdukModel` (termasuk escape wildcard `%`/`_`), respons `404` untuk ID tak ditemukan, serta pesan error generik.
 
 ```mermaid
 flowchart TD
@@ -107,8 +99,8 @@ flowchart TD
   D0 -- "[Ya / GET]" --> R3["sanitasiTeks() → apiController / homeController"]
   R3 --> R4["ProdukModel: search(q) / CRUD via query berparameter $1..$8 (anti-SQLi)"]
   R4 --> D1{"Operasi DB berhasil?"}
-  D1 -- "[Gagal]" --> E1["500 Internal Server Error (pesan error umum)"]
-  D1 -- "[Ya]" --> D2{"Data ditemukan? (GET :id)"}
+  D1 -- "[Gagal]" --> E1["Log server + 500 Internal Server Error (pesan generik)"]
+  D1 -- "[Ya]" --> D2{"Data ditemukan? (GET/PUT/DELETE :id)"}
   D2 -- "[Tidak]" --> E2["404 Not Found { pesan: 'Tidak ditemukan' }"]
   D2 -- "[Ada / Sukses]" --> R5["200 / 201 JSON atau render aman index.ejs (<%= %> + data-*)"]
   E0 --> M2{" "}
@@ -120,21 +112,18 @@ flowchart TD
 
 ---
 
-## B3. Sequence diagram (aplikasi)
+## 2.3 Sequence Diagram
 
-Urutan pesan `POST /api/chat` memakai combined fragment **`alt` / `else`** resmi UML 2.5 serta peserta eksternal `<<system>> Google Gemini API`.
+### 2.3a Sequence Diagram Aplikasi (`POST /api/chat`)
 
-- Sumber draw.io: [B3-sequence-aplikasi.drawio](./B3-sequence-aplikasi.drawio)
-- Gambar PNG: [B3-sequence-aplikasi.png](./B3-sequence-aplikasi.png)
-
-![B3 Sequence Diagram Aplikasi](./B3-sequence-aplikasi.png)
+Urutan komunikasi antar-komponen saat memproses pesan chat memakai combined fragment **`alt` / `else`** resmi UML 2.5 serta peserta eksternal `<<system>> Google Gemini API`.
 
 ```mermaid
 sequenceDiagram
   autonumber
   actor U as Pengguna
   participant B as Browser (chat.ejs)
-  participant L as securityHeaders + logger.js
+  participant L as securityHeaders + logger + chatRateLimit
   participant V as validateChatInput
   participant C as chatController
   participant S as geminiService
@@ -143,71 +132,62 @@ sequenceDiagram
 
   U->>B: Ketik pertanyaan fiqih & klik Kirim
   B->>L: POST /api/chat { message } (maks 100 KB)
-  L->>V: pasang CSP/nosniff/DENY → next()
-  alt Input kosong / >500 / Prompt Injection / XSS / Out-of-Context
-    V-->>B: 400 atau 200 { blocked: true, reply }
-  else Input valid & relevan
-    V->>C: next() → chatController.chat(req, res)
-    C->>S: geminiService.tanya(message)
-    S->>D: searchCatalog() & searchChunks($1..$n)
-    D-->>S: catalog, hasilKatalog, chunks
-    S->>G: POST generateContent (SYSTEM_INSTRUCTION + context)
-    G-->>S: JSON candidates (atau fallback model jika 429/5xx)
-    S-->>C: { reply, sources } (filter [[TIDAK_ADA]])
-    C-->>B: 200 OK { success: true, data }
+  alt Melebihi rate limit (>20 req/menit)
+    L-->>B: 429 Too Many Requests
+  else Lolos rate limit
+    L->>V: pasang header keamanan → next()
+    alt Input kosong / >500 / Ambigu / Prompt Injection / Out-of-Context
+      V-->>B: 400 atau 200 { blocked: true, reason, reply }
+    else Input valid & relevan (TOPIK / katalog / fatwa_chunk)
+      V->>C: next() → chatController.chat(req, res)
+      C->>S: geminiService.tanya(message)
+      S->>D: searchCatalog(), searchChunks(Top-5), getChunkSources()
+      D-->>S: catalog, hasilKatalog, chunks, chunkSources
+      S->>G: POST generateContent (SYSTEM_INSTRUCTION + context)
+      G-->>S: JSON candidates + usageMetadata (fallback jika 429/5xx)
+      S-->>C: { reply, sources, usage } (filter [[TIDAK_ADA]])
+      C-->>B: 200 OK { success: true, data }
+    end
   end
   Note over B: Render aman via esc() & fmt() (Anti-XSS) dan simpan ke sessionStorage
   B-->>U: Tampilkan jawaban & daftar rujukan
 ```
 
----
+### 2.3b Sequence Diagram Pengujian Otomatis (`npm test` & `npm run eval:rag`)
 
-## B4. Sequence diagram (pengujian keamanan otomatis)
-
-Urutan eksekusi `npm run test:security` (`tests/security/security.test.js`) menggunakan operator **`opt`** resmi UML 2.5.
-
-- Sumber draw.io: [B4-sequence-pengujian.drawio](./B4-sequence-pengujian.drawio)
-- Gambar PNG: [B4-sequence-pengujian.png](./B4-sequence-pengujian.png)
-
-![B4 Sequence Diagram Pengujian](./B4-sequence-pengujian.png)
+Urutan eksekusi pengujian otomatis (unit, integration, security, AI evaluation, dan golden QA) menggunakan operator **`opt`** resmi UML 2.5.
 
 ```mermaid
 sequenceDiagram
   autonumber
   actor T as Pengembang / Penguji
   participant V as Vitest Runner
-  participant K as security.test.js (Supertest)
+  participant K as Test Suites (Supertest)
   participant A as test-app.js (app.js)
-  participant M as validateProduk / validateChatInput
+  participant M as Middlewares (RateLimit, Produk, Chat)
   participant MK as Mock pg & Mock fetch
 
-  T->>V: npm run test:security (atau npm test)
-  V->>K: Muat suite tests/security/security.test.js
+  T->>V: npm test (16 suite / 111 tes)
+  V->>K: Muat unit/, integration/, security/, evaluation/
   K->>A: loadApp() + pasang spy mock pg & fetch
-  opt Uji Validasi Server-Side & XSS Chat
-    K->>M: POST /api/produk (harga ekstrem) & POST /api/chat (<script>)
-    M-->>K: 400 Bad Request / 200 { blocked: true } tanpa memanggil Gemini
+  opt Uji Validasi, SQLi, XSS, & Gate /demo-keamanan
+    K->>M: POST /api/produk, GET /api/produk?q=' OR '1'='1, POST /demo-keamanan (prod)
+    M-->>K: 400 / 200 (parameterized) / 404 (production gate)
   end
-  opt Uji SQL Injection (' OR '1'='1), Escaping & Security Headers
-    K->>A: GET /api/produk?q=' OR '1'='1 & GET /chat
-    A->>MK: db.query("... ILIKE $1", ["%' OR '1'='1%"])
-    MK-->>A: rows: [] (parameterized, bukan seluruh tabel)
-    A-->>K: 200 OK (jumlah: 0) + CSP, nosniff, DENY, tanpa X-Powered-By
+  opt Uji Guardrail AI, Rate Limit, & Error Handling (503 / 429)
+    K->>M: POST /api/chat (normal, ambigu, injection, API key kosong, kuota 429)
+    M->>MK: Mock DB & Mock Gemini API (tanpa kuota nyata)
+    MK-->>K: Respons terverifikasi (tanpa kebocoran API key)
   end
-  K->>V: Semua 13 assertion keamanan lulus
-  V-->>T: Laporan hasil uji Vitest (93/93 tes lulus)
+  K->>V: Seluruh 111 assertion lulus
+  V-->>T: Laporan hasil uji Vitest (16/16 suite lulus)
 ```
 
 ---
 
-## B5. State diagram
+## 2.4 State Machine Diagram
 
-Perpindahan status antarmuka `views/chat.ejs` dari kondisi awal (`[*]`), validasi klien, pengiriman request ke API, hingga tampilan hasil aman, galat, atau tutup halaman (`[*]`).
-
-- Sumber draw.io: [B5-state-diagram.drawio](./B5-state-diagram.drawio)
-- Gambar PNG: [B5-state-diagram.png](./B5-state-diagram.png)
-
-![B5 State Diagram Chat UI](./B5-state-diagram.png)
+Mendefinisikan perubahan status (`state`) antarmuka `views/chat.ejs` akibat kejadian (`event`) pengguna dan respons server.
 
 ```mermaid
 stateDiagram-v2
@@ -217,15 +197,10 @@ stateDiagram-v2
   DiperiksaKlien --> DitolakKlien: [kosong / >500]
   DitolakKlien --> Idle: ubah input
   DiperiksaKlien --> Mengirim: [lolos validasi klien]
-  Mengirim --> DitolakServer: [400 / injeksi]
+  Mengirim --> DitolakServer: [400 / 429 rate-limit / injeksi]
   DitolakServer --> Idle: ajukan ulang
-  Mengirim --> GalatLayanan: [5xx / jaringan]
+  Mengirim --> GalatLayanan: [429 kuota / 5xx / jaringan]
   GalatLayanan --> Idle: coba lagi
-  Mengirim --> Menampilkan: [200 OK]
+  Mengirim --> Menampilkan: [200 OK (jawaban / klarifikasi)]
   Menampilkan --> Idle: pertanyaan baru / Hapus Chat
 ```
-
-## Catatan
-
-- Seluruh diagram sudah diaudit terhadap standar OMG UML 2.5 dan disinkronkan dengan kode terbaru Week 12.
-- Berkas `.drawio` dapat disunting ulang di `app.diagrams.net` atau Draw.io Desktop.
