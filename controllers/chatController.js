@@ -1,5 +1,6 @@
 // controllers/chatController.js
 const geminiService = require('../services/geminiService');
+const telegramService = require('../services/telegramService');
 const config = require('../config');
 const gemini = require('../config/gemini');
 
@@ -17,6 +18,10 @@ exports.chat = async (req, res) => {
   try {
     const { reply, sources, usage } = await geminiService.tanya(req.body.message);
     const data = usage ? { reply, sources, usage } : { reply, sources };
+    // Notifikasi berjalan terpisah agar gangguan Telegram tidak menahan balasan chat.
+    telegramService.notifyChatActivity().catch((err) => {
+      console.error('[Telegram] Notifikasi aktivitas gagal:', err.message);
+    });
     res.json({ success: true, data });
   } catch (err) {
     const status = err.status || 500;
