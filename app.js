@@ -66,6 +66,8 @@ if (require.main === module) {
     console.log(`  Server aktif di http://localhost:${config.port}`);
     console.log(`====================================================`);
   });
+  // Long polling hanya aktif pada proses aplikasi utama, tidak saat app diimpor oleh test.
+  require('./services/telegramService').startPolling();
 }
 
 module.exports = app;
