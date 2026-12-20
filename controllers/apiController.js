@@ -1,7 +1,10 @@
+// controllers/apiController.js
+// Menangani endpoint REST API status server dan CRUD katalog produk di PostgreSQL.
 const ProdukModel = require('../models/produkModel');
 const config = require('../config');
 const { sanitasiTeks } = require('../middlewares/validateProduk');
 
+// GET /api/status: mengembalikan info aplikasi, uptime, dan waktu server.
 exports.status = (req, res) => {
   res.json({
     status: 'ok',
@@ -14,6 +17,7 @@ exports.status = (req, res) => {
   });
 };
 
+// GET /api/produk: menampilkan semua produk atau hasil pencarian ?q=.
 exports.produk = async (req, res) => {
   try {
     const q = sanitasiTeks(req.query && req.query.q).slice(0, 100);
@@ -26,6 +30,7 @@ exports.produk = async (req, res) => {
   }
 };
 
+// GET /api/produk/:id: mengambil detail satu produk berdasarkan ID.
 exports.getProdukById = async (req, res) => {
   try {
     const data = await ProdukModel.getById(req.params.id);
@@ -36,6 +41,7 @@ exports.getProdukById = async (req, res) => {
   }
 };
 
+// POST /api/produk: menyimpan modul produk baru (body sudah divalidasi middleware).
 exports.createProduk = async (req, res) => {
   try {
     const newData = await ProdukModel.create(req.body);
@@ -46,6 +52,7 @@ exports.createProduk = async (req, res) => {
   }
 };
 
+// PUT /api/produk/:id: memperbarui produk; kembalikan 404 jika ID tidak ada.
 exports.updateProduk = async (req, res) => {
   try {
     const updatedData = await ProdukModel.update(req.params.id, req.body);
@@ -57,6 +64,7 @@ exports.updateProduk = async (req, res) => {
   }
 };
 
+// DELETE /api/produk/:id: menghapus produk; kembalikan 404 jika tidak ada baris terhapus.
 exports.deleteProduk = async (req, res) => {
   try {
     const deletedCount = await ProdukModel.delete(req.params.id);

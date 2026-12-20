@@ -1,8 +1,11 @@
+// controllers/homeController.js
+// Merender halaman utama (/) beserta daftar produk dan filter pencarian ?q=.
 const ProdukModel = require('../models/produkModel');
 const config = require('../config');
 const utils = require('../utils');
 const { sanitasiTeks } = require('../middlewares/validateProduk');
 
+// GET /: ambil daftar produk (difilter jika ada ?q=) lalu kirim ke template index.ejs.
 exports.index = async (req, res) => {
   try {
     const q = sanitasiTeks(req.query && req.query.q).slice(0, 100);

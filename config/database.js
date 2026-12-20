@@ -1,4 +1,5 @@
 // config/database.js
+// Membuat pool koneksi PostgreSQL menggunakan kredensial dari file .env.
 const { Pool } = require('pg');
 
 const pool = new Pool({

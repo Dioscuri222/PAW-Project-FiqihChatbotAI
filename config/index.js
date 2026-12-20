@@ -1,3 +1,5 @@
+// config/index.js
+// Metadata utama aplikasi, port server, dan lokasi file log request.
 const path = require('path');
 
 module.exports = {
