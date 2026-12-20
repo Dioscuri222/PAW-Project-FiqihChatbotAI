@@ -1,7 +1,7 @@
 {
   "name": "fiqih-chatbotai",
   "version": "1.0.0",
-  "description": "FiqihAI — Sistem Tanya Jawab Fiqih Kontemporer (PPAW Week 7 - Kelas E, Metode Waterfall)",
+  "description": "FiqihAI: Sistem Tanya Jawab Fiqih Kontemporer (PPAW Kelas E, Metode Waterfall)",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",

@@ -1,9 +1,9 @@
-# FiqihAI — Sistem Tanya Jawab & Rujukan Fiqih Kontemporer
+# FiqihAI: Sistem Tanya Jawab & Rujukan Fiqih Kontemporer
 
-> **Tugas Praktikum Pengembangan Aplikasi Web (PPAW) — Week 7 s.d. Week 9**  
+> **Tugas Praktikum Pengembangan Aplikasi Web (PPAW) - Week 7 s.d. Week 14**  
 > **Kelas:** E (Kelompok 4)  
 > **Metode SDLC:** Waterfall  
-> **Arsitektur:** Model-View-Controller (MVC) — Express.js, EJS, Tailwind CSS (CDN), PostgreSQL, Google Gemini AI
+> **Arsitektur:** Model-View-Controller (MVC), Express.js, EJS, Tailwind CSS (CDN), PostgreSQL, Google Gemini AI
 
 ---
 
@@ -15,6 +15,8 @@ Perkembangan tiap minggu:
 1. **Week 7 (Frontend, REST API, & Logger):** Halaman EJS + Tailwind CSS, status server live (`GET /api/status`), katalog awal (`GET /api/produk`), serta middleware logger (`middlewares/logger.js`) yang mencatat setiap HTTP request ke terminal dan `logs/logger.md`.
 2. **Week 8 (PostgreSQL & CRUD Produk):** Migrasi katalog produk ke PostgreSQL (`config/database.js`, `schema.sql`), query `async/await` pada `models/produkModel.js`, dan CRUD penuh (`POST`, `PUT`, `DELETE` `/api/produk`) beserta modal di `views/index.ejs`.
 3. **Week 9 (Chatbot AI & RAG Korpus PDF):** Antarmuka obrolan (`GET /chat` / `views/chat.ejs`), endpoint `POST /api/chat` dengan guardrail input (`middlewares/validateChatInput.js`), pengambilan konteks katalog + potongan PDF (`models/chatModel.js`, tabel `fatwa_chunk`), serta integrasi Gemini API dengan *fallback model* dan sitasi sumber (`services/geminiService.js`).
+4. **Week 11-12 (Testing & Security):** Unit/integration test dengan Vitest & Supertest (`tests/`), coverage v8, validasi & sanitasi server-side (`middlewares/validateProduk.js`), security headers (`middlewares/securityHeaders.js`), serta lab lokal `/demo-keamanan` (dinonaktifkan di production kecuali `ENABLE_SECURITY_DEMO=true`).
+5. **Week 13-14 (Evaluasi AI, RAG & Diagram UML):** Rate limiting sliding window (`middlewares/chatRateLimit.js`), dukungan impor dokumen `.md` hasil OCR serta mode `--skip-existing` pada `scripts/importPdf.js`, evaluasi AI (`npm run eval:ai`), benchmark Golden QA Recall@5 (`npm run eval:rag`), serta dokumentasi diagram Mermaid (`uml/`).
 
 ---
 
@@ -48,10 +50,20 @@ Perkembangan tiap minggu:
    npm run models
    ```
 
-4. **Impor Korpus PDF ke Tabel `fatwa_chunk`**:
-   Letakkan file PDF di folder `./pdf`, lalu jalankan:
+4. **Impor Korpus PDF / Markdown (`.md`) ke Tabel `fatwa_chunk`**:
+   Letakkan file `.pdf` atau `.md` hasil OCR di folder `./pdf`, lalu jalankan:
    ```bash
    npm run import-pdf
+   # atau hanya impor file baru (otomatis dijalankan saat npm run dev):
+   npm run import-pdf -- --skip-existing
+   ```
+
+5. **Jalankan Pengujian & Evaluasi**:
+   ```bash
+   npm test              # seluruh test (unit, integration, security, evaluation)
+   npm run test:coverage # laporan coverage v8
+   npm run eval:rag      # ukur Recall@5 terhadap Golden QA Benchmark (tanpa kuota Gemini)
+   npm run eval:ai       # evaluasi live latency, konsistensi, error handling, dan guardrail
    ```
 
 5. **Jalankan Aplikasi**:
@@ -79,7 +91,8 @@ Perkembangan tiap minggu:
 | `/api/produk` | `POST` | Tambah modul baru ke PostgreSQL | JSON |
 | `/api/produk/:id` | `PUT` | Perbarui modul berdasarkan ID | JSON |
 | `/api/produk/:id` | `DELETE` | Hapus modul berdasarkan ID | JSON |
-| `/api/chat` | `POST` | Kirim pertanyaan fiqih ke Gemini AI + konteks RAG | JSON (`{ success, data: { reply, sources } }`) |
+| `/api/chat` | `POST` | Kirim pertanyaan fiqih ke Gemini AI + konteks RAG (dengan rate limit) | JSON (`{ success, data: { reply, sources, usage? } }`) |
+| `/demo-keamanan` | `GET`/`POST` | Lab perbandingan sanitasi & escaping (non-production saja) | HTML (`views/demo-keamanan.ejs`) |
 
 ---
 
@@ -106,6 +119,9 @@ Fiqih-ChatbotAI/
 ├── routes/             # Pemetaan route web & API (web.js, api.js, chat.js, index.js)
 ├── scripts/            # Utilitas CLI (importPdf.js, listModels.js)
 ├── services/           # Integrasi Google Gemini API & penyusunan konteks (geminiService.js)
+├── tests/              # Unit, integration, security, evaluation tests, fixtures, setup
+├── tugas/              # Laporan & screenshot tugas praktikum per minggu
+├── uml/                # Diagram UML structural & behavior (Mermaid Markdown)
 ├── utils/              # Fungsi pembantu reusable (formatRupiah, logger helper)
 ├── views/              # Template EJS (index.ejs, chat.ejs, dan partials/)
 ├── .env.example        # Contoh variabel environment
