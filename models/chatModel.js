@@ -1,7 +1,14 @@
 // models/chatModel.js
-// Mengambil data dari database sebagai context AI (Top-3 paling relevan).
+// Mengambil data katalog dan potongan kitab dari database sebagai konteks AI (default Top-5 chunk).
 const db = require('../config/database');
 const ProdukModel = require('./produkModel');
+
+const MAX_QUERY_TOKENS = 8;
+const SCORE_WEIGHTS = {
+  exactMatch: 100,
+  maxTermFreq: 50,
+  sourceNameMatch: 30,
+};
 
 const STOPWORDS = new Set([
   'yang', 'dan', 'atau', 'di', 'ke', 'dari', 'untuk', 'dengan', 'apa', 'apakah', 'bagaimana',
@@ -35,11 +42,13 @@ const VARIAN = [
   ['nikah', 'pernikahan', 'menikah'],
   ['waris', 'warisan', 'faraid', 'mawarits'],
 ];
+// Memperluas satu kata ke daftar variasi ejaan fiqihnya (mis. shalat -> sholat, salat).
 function perluasVarian(token) {
   const grup = VARIAN.find((g) => g.includes(token));
   return grup || [token];
 }
 
+// Memecah kalimat menjadi kata kunci bersih (huruf kecil, buang tanda baca & stopword).
 function tokenize(text) {
   return String(text)
     .toLowerCase()
@@ -48,6 +57,7 @@ function tokenize(text) {
     .filter((t) => t.length > 2 && !STOPWORDS.has(t));
 }
 
+// Menghitung berapa kata kunci yang cocok pada judul, kategori, penulis, dan deskripsi produk.
 function score(row, tokens) {
   const hay = [row.nama, row.kategori, row.penulis, row.deskripsi].join(' ').toLowerCase();
   return tokens.reduce((n, t) => n + (hay.includes(t) ? 1 : 0), 0);
@@ -85,24 +95,23 @@ const ChatModel = {
     }
   },
 
-  // OPSIONAL: potongan teks buku (chunk) dengan nomor halaman, jika tabel fatwa_chunk dibuat.
-  // Skema ada di README. Jika tabel belum ada, fungsi ini mengembalikan [] tanpa error.
+  // Potongan teks buku (chunk) dengan nomor halaman; skema ada di schema.sql.
+  // Mengembalikan [] jika tabel fatwa_chunk belum dibuat.
   async searchChunks(message, limit = 5) {
     // Tambahkan bentuk tanpa awalan (berwudhu -> wudhu) agar pencarian lebih longgar
-    const dasar = tokenize(message).slice(0, 8);
+    const dasar = tokenize(message).slice(0, MAX_QUERY_TOKENS);
     const tokens = [...new Set(dasar.flatMap(perluasVarian).flatMap((t) => {
       const tanpa = t.replace(/^(ber|ter|meng|men|mem|me|di|ke|pe)/, '');
       return tanpa.length > 3 && tanpa !== t ? [t, tanpa] : [t];
     }))];
     if (!tokens.length) return [];
     try {
-      // Skor = (jumlah kata berbeda yang cocok x 100) + (total kemunculan, maks 50 per kata)
-      //        + 30 jika kata ada di nama file sumber. Seri diurutkan dari yang paling padat membahas topik.
+      // Skor: kecocokan unik + frekuensi term (dibatasi) + kecocokan nama file sumber.
       const kemunculan = tokens.map((_, i) =>
-        `LEAST(50, (LENGTH(isi) - LENGTH(REPLACE(LOWER(isi), LOWER($${i + 1}), ''))) / LENGTH($${i + 1}))`
+        `LEAST(${SCORE_WEIGHTS.maxTermFreq}, (LENGTH(isi) - LENGTH(REPLACE(LOWER(isi), LOWER($${i + 1}), ''))) / LENGTH($${i + 1}))`
       );
-      const cocok = tokens.map((_, i) => `(CASE WHEN isi ILIKE '%' || $${i + 1} || '%' THEN 100 ELSE 0 END)`);
-      const namaFile = tokens.map((_, i) => `(CASE WHEN sumber ILIKE '%' || $${i + 1} || '%' THEN 30 ELSE 0 END)`);
+      const cocok = tokens.map((_, i) => `(CASE WHEN isi ILIKE '%' || $${i + 1} || '%' THEN ${SCORE_WEIGHTS.exactMatch} ELSE 0 END)`);
+      const namaFile = tokens.map((_, i) => `(CASE WHEN sumber ILIKE '%' || $${i + 1} || '%' THEN ${SCORE_WEIGHTS.sourceNameMatch} ELSE 0 END)`);
       const skor = [...cocok, ...kemunculan, ...namaFile].join(' + ');
       const filter = tokens.map((_, i) => `isi ILIKE '%' || $${i + 1} || '%'`).join(' OR ');
       const res = await db.query(

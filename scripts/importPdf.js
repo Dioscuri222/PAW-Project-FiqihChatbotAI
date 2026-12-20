@@ -11,6 +11,10 @@ const db = require('../config/database');
 
 const UKURAN_CHUNK = 1000; // karakter per potongan
 const OVERLAP = 150;
+const MIN_PAGE_TEXT_LEN = 30;
+const SENTENCE_CUT_RATIO = 0.6;
+const INSERT_BATCH_SIZE = 100;
+const DB_CLOSE_TIMEOUT_MS = 1000;
 
 // Ambil teks per halaman (nomor halaman = urutan halaman di file PDF)
 async function bacaHalamanPdf(file) {
@@ -62,6 +66,7 @@ function bacaHalamanMarkdown(file) {
   return pages;
 }
 
+// Menghapus null byte, garis tabel Markdown, dan spasi berlebih dari teks hasil ekstraksi.
 function bersihkan(t) {
   return t
     .replace(/\u0000/g, '')
@@ -81,7 +86,7 @@ function pecah(teks) {
     if (akhir < teks.length) {
       const titik = teks.lastIndexOf('. ', akhir);
       const spasi = teks.lastIndexOf(' ', akhir);
-      const batas = titik > mulai + UKURAN_CHUNK * 0.6 ? titik + 1 : spasi > mulai ? spasi : akhir;
+      const batas = titik > mulai + UKURAN_CHUNK * SENTENCE_CUT_RATIO ? titik + 1 : spasi > mulai ? spasi : akhir;
       akhir = batas;
     }
     hasil.push(teks.slice(mulai, akhir).trim());
@@ -94,6 +99,7 @@ function pecah(teks) {
   return hasil.filter(Boolean);
 }
 
+// Titik masuk utama: scan folder pdf/, skip yang sudah ada jika pakai --skip-existing, lalu simpan dalam transaksi DB.
 async function main() {
   const args = process.argv.slice(2);
   const skipExisting = args.includes('--skip-existing');
@@ -151,7 +157,7 @@ async function main() {
         let kosong = 0;
         for (const hal of halaman) {
           const teks = bersihkan(hal.teks);
-          if (teks.length < 30) { kosong++; continue; }
+          if (teks.length < MIN_PAGE_TEXT_LEN) { kosong++; continue; }
           for (const c of pecah(teks)) {
             rowsToInsert.push([sumber, hal.nomor, c]);
           }
@@ -161,9 +167,8 @@ async function main() {
         try {
           await client.query('BEGIN');
           await client.query('DELETE FROM fatwa_chunk WHERE sumber = $1', [sumber]);
-          const BATCH = 100;
-          for (let i = 0; i < rowsToInsert.length; i += BATCH) {
-            const slice = rowsToInsert.slice(i, i + BATCH);
+          for (let i = 0; i < rowsToInsert.length; i += INSERT_BATCH_SIZE) {
+            const slice = rowsToInsert.slice(i, i + INSERT_BATCH_SIZE);
             const placeholders = slice
               .map((_, idx) => `($${idx * 3 + 1}, $${idx * 3 + 2}, $${idx * 3 + 3})`)
               .join(', ');
@@ -202,7 +207,7 @@ async function main() {
   } finally {
     await Promise.race([
       db.end().catch(() => {}),
-      new Promise((resolve) => setTimeout(resolve, 1000)),
+      new Promise((resolve) => setTimeout(resolve, DB_CLOSE_TIMEOUT_MS)),
     ]);
     process.exit(process.exitCode || 0);
   }

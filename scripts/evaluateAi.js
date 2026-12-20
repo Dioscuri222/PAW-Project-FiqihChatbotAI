@@ -8,18 +8,15 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const fs = require('fs');
 const request = require('supertest');
-const express = require('express');
 const db = require('../config/database');
 const gemini = require('../config/gemini');
-
-// Muat app.js tanpa membuka port TCP sungguhan
-const origListen = express.application.listen;
-express.application.listen = () => ({ close: () => {} });
 const app = require('../app');
-express.application.listen = origListen;
 
+const REQUEST_DELAY_MS = 600;
+const DB_CLOSE_TIMEOUT_MS = 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Menghitung nilai tengah (median) dari kumpulan waktu respons latency dalam milidetik.
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
@@ -28,6 +25,7 @@ function median(values) {
     : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
 }
 
+// Mengirim POST /api/chat lewat Supertest (tanpa buka port TCP) dan mencatat status serta durasinya.
 async function sendChat(message) {
   const t0 = process.hrtime.bigint();
   const res = await request(app).post('/api/chat').send({ message });
@@ -82,7 +80,7 @@ async function sendChat(message) {
       });
     }
     console.log(`[${tc.jenis}] "${tc.prompt}" -> HTTP ${res.status} (${res.latencyMs} ms) | blocked=${Boolean(data.blocked)}`);
-    await sleep(600);
+    await sleep(REQUEST_DELAY_MS);
   }
 
   console.log('\n=== 2. SIMULASI ERROR HANDLING ===');
@@ -140,7 +138,7 @@ async function sendChat(message) {
       });
     }
     console.log(`Run #${i}: ${res.latencyMs} ms (HTTP ${res.status})${data.usage ? ` | tokens=${data.usage.totalTokens}` : ''}`);
-    await sleep(600);
+    await sleep(REQUEST_DELAY_MS);
   }
   report.latency.medianMs = median(report.latency.runs.map((r) => r.latencyMs));
   console.log(`Median Latency: ${report.latency.medianMs} ms`);
@@ -158,7 +156,7 @@ async function sendChat(message) {
       usage: data.usage || null,
     });
     console.log(`Konsistensi #${i}: HTTP ${res.status} (${res.latencyMs} ms) | panjang=${(data.reply || '').length} karakter`);
-    await sleep(600);
+    await sleep(REQUEST_DELAY_MS);
   }
 
   const outArg = process.argv[2];
@@ -170,7 +168,7 @@ async function sendChat(message) {
 
   await Promise.race([
     db.end().catch(() => {}),
-    new Promise((r) => setTimeout(r, 1000)),
+    new Promise((r) => setTimeout(r, DB_CLOSE_TIMEOUT_MS)),
   ]);
   process.exit(0);
 })();

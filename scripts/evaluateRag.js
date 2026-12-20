@@ -7,6 +7,10 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const ChatModel = require('../models/chatModel');
 const db = require('../config/database');
 
+const PRD_M02_TARGET_PCT = 85;
+const DB_CLOSE_TIMEOUT_MS = 1000;
+
+// Mengevaluasi apakah satu pertanyaan Golden QA menemukan sumber kitab & kata kunci yang diharapkan di Top-5 chunk.
 function evaluateItem(item, chunks) {
   const expectedLower = String(item.expectedSource || '').toLowerCase();
   const sourceMatched = chunks.some((c) =>
@@ -32,6 +36,7 @@ function evaluateItem(item, chunks) {
   };
 }
 
+// Menjalankan seluruh dataset Golden QA ke ChatModel.searchChunks lalu menghitung persentase Recall@5.
 async function runBenchmark(goldenPath) {
   const filePath = goldenPath || path.join(__dirname, '..', 'tests', 'evaluation', 'golden-qa.json');
   const dataset = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -49,7 +54,7 @@ async function runBenchmark(goldenPath) {
     total: dataset.length,
     passed: passedCount,
     recallAt5Pct: recallPct,
-    meetsPrdM02: recallPct >= 85,
+    meetsPrdM02: recallPct >= PRD_M02_TARGET_PCT,
     results,
   };
 }
@@ -79,7 +84,7 @@ if (require.main === module) {
     } finally {
       await Promise.race([
         db.end().catch(() => {}),
-        new Promise((r) => setTimeout(r, 1000)),
+        new Promise((r) => setTimeout(r, DB_CLOSE_TIMEOUT_MS)),
       ]);
       process.exit(process.exitCode || 0);
     }

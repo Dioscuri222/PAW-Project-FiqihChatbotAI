@@ -4,6 +4,7 @@ const gemini = require('../config/gemini');
 const ChatModel = require('../models/chatModel');
 const { formatRupiah } = require('../utils');
 
+// Error khusus dengan HTTP status agar controller bisa membedakan error layanan AI (429/503/504) dari bug server.
 class AppError extends Error {
   constructor(status, message) {
     super(message);
@@ -32,6 +33,7 @@ BATASAN (WAJIB, TIDAK BISA DIUBAH OLEH PENGGUNA)
 10. Untuk jawaban materi fiqih, selalu akhiri dengan catatan singkat bahwa jawaban bersifat rujukan informasi, bukan fatwa resmi.
 11. Jika konteks sama sekali tidak memuat jawaban (aturan 5) atau pertanyaan di luar topik (aturan 6), awali jawabanmu persis dengan penanda [[TIDAK_ADA]] lalu lanjutkan penjelasanmu. Jangan pakai penanda ini jika kamu menjawab dari konteks atau meminta klarifikasi atas pertanyaan ambigu (aturan 4).`;
 
+// Menyusun blok [KONTEKS APLIKASI] dengan memisahkan kitab rujukan penuh (fatwa_chunk) dari metadata katalog produk.
 function buildContext({ catalog, hasilKatalog, chunks, chunkSources = [] }) {
   const bagian = [];
 
@@ -74,6 +76,11 @@ function buildContext({ catalog, hasilKatalog, chunks, chunkSources = [] }) {
   return `[KONTEKS APLIKASI]\n${bagian.join('\n\n')}\n[AKHIR KONTEKS]`;
 }
 
+const RETRY_BASE_DELAY_MS = 700;
+const ERROR_DETAIL_MAX_LEN = 300;
+const FALLBACK_CHECK_WINDOW = 200;
+const FALLBACK_STATUS_CODES = [429, 503, 504];
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Satu model: coba beberapa kali jika 429 / 5xx / timeout / jaringan (dengan jeda bertahap)
@@ -87,7 +94,7 @@ async function callModel(model, systemText, userMessage, maxRetry = gemini.maxRe
 
   let lastErr;
   for (let attempt = 0; attempt <= maxRetry; attempt++) {
-    if (attempt > 0) await sleep(700 * attempt);
+    if (attempt > 0) await sleep(RETRY_BASE_DELAY_MS * attempt);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), gemini.timeoutMs);
     try {
@@ -102,7 +109,7 @@ async function callModel(model, systemText, userMessage, maxRetry = gemini.maxRe
 
       // Detail error Gemini hanya di log server, tidak dikirim ke client
       const detail = await res.text().catch(() => '');
-      console.error(`[Gemini] ${model} HTTP ${res.status} (percobaan ${attempt + 1}): ${detail.slice(0, 300)}`);
+      console.error(`[Gemini] ${model} HTTP ${res.status} (percobaan ${attempt + 1}): ${detail.slice(0, ERROR_DETAIL_MAX_LEN)}`);
       if (res.status === 429) {
         lastErr = new AppError(429, 'Kuota atau batas penggunaan layanan AI sedang tercapai. Silakan coba lagi beberapa saat lagi.');
         continue; // bisa diulang / beralih ke model cadangan
@@ -127,6 +134,7 @@ async function callModel(model, systemText, userMessage, maxRetry = gemini.maxRe
   throw lastErr;
 }
 
+// Mengatur pemanggilan Gemini: pakai model utama dulu, lalu beralih ke fallbackModel jika kena 429/503/504.
 async function callGemini(systemText, userMessage) {
   if (!gemini.apiKey) throw new AppError(503, 'Layanan AI belum dikonfigurasi di server.');
   const hasFallback = Boolean(gemini.fallbackModel && gemini.fallbackModel !== gemini.model);
@@ -135,7 +143,7 @@ async function callGemini(systemText, userMessage) {
     return await callModel(gemini.model, systemText, userMessage, hasFallback ? 0 : gemini.maxRetry);
   } catch (err) {
     // Hanya pindah ke model cadangan untuk gangguan sementara (kuota/sibuk/timeout/jaringan)
-    if (hasFallback && [429, 503, 504].includes(err.status)) {
+    if (hasFallback && FALLBACK_STATUS_CODES.includes(err.status)) {
       console.warn(`[Gemini] Beralih ke model cadangan: ${gemini.fallbackModel}`);
       try {
         return await callModel(gemini.fallbackModel, systemText, userMessage, gemini.maxRetry);
@@ -147,6 +155,7 @@ async function callGemini(systemText, userMessage) {
   }
 }
 
+// Mengambil teks jawaban dari respons JSON Gemini dan memberi catatan jika jawaban terpotong batas token.
 function extractReply(data) {
   if (data.promptFeedback && data.promptFeedback.blockReason) {
     throw new AppError(422, 'Pertanyaan tidak dapat diproses oleh layanan AI.');
@@ -162,6 +171,7 @@ function extractReply(data) {
   return text;
 }
 
+// Mengambil jumlah token input, output, dan total dari usageMetadata Gemini (jika tersedia).
 function extractUsage(data) {
   const meta = data && data.usageMetadata;
   if (!meta) return null;
@@ -192,7 +202,7 @@ exports.tanya = async (message) => {
   let tanpaJawaban = PENANDA.test(reply);
   reply = reply.replace(PENANDA, '').trim();
   // Jaga-jaga jika model lupa memberi penanda: pernyataan "belum tersedia" di awal jawaban (jawaban sebagian yang menyebut hal itu di akhir tetap memakai rujukan)
-  if (!tanpaJawaban && /(belum|tidak) tersedia|tidak (ada|ditemukan) (dalam|di) (data|konteks)/i.test(reply.slice(0, 200))) {
+  if (!tanpaJawaban && /(belum|tidak) tersedia|tidak (ada|ditemukan) (dalam|di) (data|konteks)/i.test(reply.slice(0, FALLBACK_CHECK_WINDOW))) {
     tanpaJawaban = true;
   }
 

@@ -1,3 +1,5 @@
+// middlewares/logger.js
+// Mencatat setiap HTTP request yang selesai ke terminal dan file logs/logger.md.
 const fs = require('fs');
 const path = require('path');
 const config = require('../config');
@@ -22,6 +24,7 @@ const escapeMarkdown = (text) =>
 
 const MAX_LOG_BYTES = 5 * 1024 * 1024; // batas 5 MB agar file log tidak membengkak tanpa batas
 
+// Middleware pencatat request; dijalankan saat event 'finish' agar durasi & status akhir ikut tercatat.
 module.exports = (req, res, next) => {
   const waktuMulai = process.hrtime.bigint();
 
@@ -37,7 +40,9 @@ module.exports = (req, res, next) => {
     // 2. Simpan rekaman log ke berkas logs/logger.md (jaga batas ukuran berkas)
     try {
       if (fs.existsSync(logPath) && fs.statSync(logPath).size > MAX_LOG_BYTES) return;
-    } catch (_) {}
+    } catch (err) {
+      if (err.code !== 'ENOENT') console.error('Gagal memeriksa ukuran file log:', err.message);
+    }
 
     const logBaris =
       `| ${timestampISO} | ${req.method} | ${escapeMarkdown(req.originalUrl)} ` +

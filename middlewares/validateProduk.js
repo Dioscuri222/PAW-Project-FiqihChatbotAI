@@ -1,6 +1,17 @@
 // middlewares/validateProduk.js
 // Validasi dan sanitasi input server-side untuk endpoint /api/produk.
 
+const LIMITS = {
+  nama: { min: 3, max: 255 },
+  kategori: { min: 2, max: 100 },
+  penulis: { min: 2, max: 150 },
+  deskripsi: { min: 10, max: 2000 },
+  format: { min: 2, max: 100 },
+  harga: { min: 0, max: 100_000_000 },
+  stok: { min: 0, max: 100_000 },
+};
+
+// Membersihkan karakter kontrol dan merapikan spasi ganda sebelum input dipakai atau disimpan.
 function sanitasiTeks(nilai) {
   if (typeof nilai !== 'string') return '';
   return nilai
@@ -9,6 +20,7 @@ function sanitasiTeks(nilai) {
     .trim();
 }
 
+// Memastikan parameter :id berupa bilangan bulat positif sebelum masuk ke query database.
 function validasiIdProduk(req, res, next) {
   const raw = String(req.params.id || '').trim();
   if (!/^[1-9]\d{0,8}$/.test(raw)) {
@@ -21,6 +33,7 @@ function validasiIdProduk(req, res, next) {
   next();
 }
 
+// Memvalidasi dan menyanitasi body POST/PUT /api/produk agar data tidak valid ditolak dengan HTTP 400.
 function validasiBodyProduk(req, res, next) {
   const body = req.body || {};
   const errors = [];
@@ -31,20 +44,20 @@ function validasiBodyProduk(req, res, next) {
   const deskripsi = sanitasiTeks(body.deskripsi);
   const format = sanitasiTeks(body.format);
 
-  if (typeof body.nama !== 'string' || nama.length < 3 || nama.length > 255) {
-    errors.push('Nama produk wajib diisi (3–255 karakter).');
+  if (typeof body.nama !== 'string' || nama.length < LIMITS.nama.min || nama.length > LIMITS.nama.max) {
+    errors.push(`Nama produk wajib diisi (${LIMITS.nama.min}–${LIMITS.nama.max} karakter).`);
   }
-  if (typeof body.kategori !== 'string' || kategori.length < 2 || kategori.length > 100) {
-    errors.push('Kategori wajib diisi (2–100 karakter).');
+  if (typeof body.kategori !== 'string' || kategori.length < LIMITS.kategori.min || kategori.length > LIMITS.kategori.max) {
+    errors.push(`Kategori wajib diisi (${LIMITS.kategori.min}–${LIMITS.kategori.max} karakter).`);
   }
-  if (typeof body.penulis !== 'string' || penulis.length < 2 || penulis.length > 150) {
-    errors.push('Penulis/rujukan wajib diisi (2–150 karakter).');
+  if (typeof body.penulis !== 'string' || penulis.length < LIMITS.penulis.min || penulis.length > LIMITS.penulis.max) {
+    errors.push(`Penulis/rujukan wajib diisi (${LIMITS.penulis.min}–${LIMITS.penulis.max} karakter).`);
   }
-  if (typeof body.deskripsi !== 'string' || deskripsi.length < 10 || deskripsi.length > 2000) {
-    errors.push('Deskripsi wajib diisi (10–2000 karakter).');
+  if (typeof body.deskripsi !== 'string' || deskripsi.length < LIMITS.deskripsi.min || deskripsi.length > LIMITS.deskripsi.max) {
+    errors.push(`Deskripsi wajib diisi (${LIMITS.deskripsi.min}–${LIMITS.deskripsi.max} karakter).`);
   }
-  if (typeof body.format !== 'string' || format.length < 2 || format.length > 100) {
-    errors.push('Format wajib diisi (2–100 karakter).');
+  if (typeof body.format !== 'string' || format.length < LIMITS.format.min || format.length > LIMITS.format.max) {
+    errors.push(`Format wajib diisi (${LIMITS.format.min}–${LIMITS.format.max} karakter).`);
   }
 
   const hargaNum = Number(body.harga);
@@ -54,8 +67,8 @@ function validasiBodyProduk(req, res, next) {
     body.harga === '' ||
     typeof body.harga === 'boolean' ||
     !Number.isInteger(hargaNum) ||
-    hargaNum < 0 ||
-    hargaNum > 100_000_000
+    hargaNum < LIMITS.harga.min ||
+    hargaNum > LIMITS.harga.max
   ) {
     errors.push('Harga harus berupa bilangan bulat antara 0 dan 100.000.000.');
   }
@@ -67,8 +80,8 @@ function validasiBodyProduk(req, res, next) {
     body.stok === '' ||
     typeof body.stok === 'boolean' ||
     !Number.isInteger(stokNum) ||
-    stokNum < 0 ||
-    stokNum > 100_000
+    stokNum < LIMITS.stok.min ||
+    stokNum > LIMITS.stok.max
   ) {
     errors.push('Stok harus berupa bilangan bulat antara 0 dan 100.000.');
   }
