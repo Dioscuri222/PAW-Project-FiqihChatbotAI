@@ -38,7 +38,7 @@ Routes (index, web, api, chat)
 ## Dokumentasi UML
 
 - [Diagram Struktural (Class, Object, Component, Deployment)](./uml/structural/diagram-structural.md)
-- [Diagram Perilaku (Use Case, Activity, Sequence)](./uml/behavioural/diagram-behavioural.md)
+- [Diagram Perilaku (Use Case, Activity, Sequence)](./uml/behavior/diagram-behavior.md)
 
 ## Laporan Tugas Praktikum
 
