@@ -3,12 +3,12 @@
 const ProdukModel = require('../models/produkModel');
 const config = require('../config/app');
 const utils = require('../utils/formatter');
-const { sanitasiTeks } = require('../middlewares/validateProduk');
+const { parseSearchQuery } = require('../middlewares/validateProduk');
 
 // GET /: ambil daftar produk (difilter jika ada ?q=) lalu kirim ke template index.ejs.
 exports.index = async (req, res) => {
   try {
-    const q = sanitasiTeks(req.query && req.query.q).slice(0, 100);
+    const q = parseSearchQuery(req);
     const produk = q ? await ProdukModel.search(q) : await ProdukModel.getAll();
 
     const viewData = {

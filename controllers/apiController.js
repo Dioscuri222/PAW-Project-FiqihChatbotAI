@@ -2,7 +2,7 @@
 // Menangani endpoint REST API status server dan CRUD katalog produk di PostgreSQL.
 const ProdukModel = require('../models/produkModel');
 const config = require('../config/app');
-const { sanitasiTeks } = require('../middlewares/validateProduk');
+const { parseSearchQuery } = require('../middlewares/validateProduk');
 
 // GET /api/status: mengembalikan info aplikasi, uptime, dan waktu server.
 exports.status = (req, res) => {
@@ -20,7 +20,7 @@ exports.status = (req, res) => {
 // GET /api/produk: menampilkan semua produk atau hasil pencarian ?q=.
 exports.produk = async (req, res) => {
   try {
-    const q = sanitasiTeks(req.query && req.query.q).slice(0, 100);
+    const q = parseSearchQuery(req);
     const data = q ? await ProdukModel.search(q) : await ProdukModel.getAll();
     if (req.query.format === 'array') return res.json(data);
     res.json({ sukses: true, jumlah: data.length, data });

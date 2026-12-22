@@ -11,6 +11,7 @@ module.exports = defineConfig({
       reporter: ['text', 'html', 'json-summary'],
       include: [
         'app.js',
+        'bot/**/*.js',
         'config/**/*.js',
         'controllers/**/*.js',
         'middlewares/**/*.js',

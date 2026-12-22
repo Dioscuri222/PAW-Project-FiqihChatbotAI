@@ -106,8 +106,18 @@ function validasiBodyProduk(req, res, next) {
   next();
 }
 
+/**
+ * Mengambil dan menyanitasi query pencarian `?q=` dengan batas 100 karakter.
+ * @param {import('express').Request} req - Objek request Express.
+ * @returns {string} Kata kunci pencarian yang sudah dibersihkan.
+ */
+function parseSearchQuery(req) {
+  return sanitasiTeks(req && req.query && req.query.q).slice(0, 100);
+}
+
 module.exports = {
   sanitasiTeks,
+  parseSearchQuery,
   validasiIdProduk,
   validasiBodyProduk,
 };

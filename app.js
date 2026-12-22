@@ -67,7 +67,7 @@ if (require.main === module) {
     console.log(`====================================================`);
   });
   // Long polling hanya aktif pada proses aplikasi utama, tidak saat app diimpor oleh test.
-  require('./services/telegramService').startPolling();
+  require('./bot/bot').startPolling();
 }
 
 module.exports = app;
