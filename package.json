@@ -16,6 +16,7 @@
     "eval:ai": "node scripts/evaluateAi.js",
     "eval:rag": "node scripts/evaluateRag.js",
     "test:coverage": "vitest run --coverage",
+    "test:load": "node scripts/loadTest.js",
     "test:watch": "vitest"
   },
   "dependencies": {
