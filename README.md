@@ -5,9 +5,9 @@
 > **Metode SDLC:** Waterfall  
 > **Arsitektur:** Model-View-Controller (MVC), Express.js, EJS, Tailwind CSS (CDN), PostgreSQL, Google Gemini AI
 
-[![System Architecture](https://img.shields.io/badge/Docs-System%20Architecture-1B4332)](docs/system-architecture.md)
-[![UML Structural](https://img.shields.io/badge/UML-Structural-15803D)](docs/uml/structural/diagram-structural.md)
-[![UML Behavior](https://img.shields.io/badge/UML-Behavior-0D231A)](docs/uml/behavior/diagram-behavior.md)
+[![System Architecture](https://img.shields.io/badge/DOCS-SYSTEM%20ARCHITECTURE-86EFAC?style=for-the-badge&logo=markdown&logoColor=white&labelColor=24292F)](docs/system-architecture.md)
+[![UML Structural](https://img.shields.io/badge/UML-STRUCTURAL-89CFF0?style=for-the-badge&logo=mermaid&logoColor=white&labelColor=24292F)](docs/uml/structural/diagram-structural.md)
+[![UML Behavior](https://img.shields.io/badge/UML-BEHAVIOR-C4B5FD?style=for-the-badge&logo=mermaid&logoColor=white&labelColor=24292F)](docs/uml/behavior/diagram-behavior.md)
 
 ---
 

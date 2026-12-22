@@ -90,7 +90,11 @@ Setelah Sesi Refactoring 1, Sesi Refactoring 2, dan penambahan monitoring (`util
 
 ## 5. Link Video End-to-End Testing
 
-- **Tautan Video:** https://drive.google.com/file/d/1lhRRnIjhYxCUXr7gaCNtcSczKfmIeSxu/view?usp=sharing
+- **Tautan Video:**
+
+[![Watch E2E Video on Google Drive](https://img.shields.io/badge/E2E%20DEMO-WATCH%20ON%20GOOGLE%20DRIVE-89CFF0?style=for-the-badge&logo=googledrive&logoColor=white&labelColor=24292F)](https://drive.google.com/file/d/1lhRRnIjhYxCUXr7gaCNtcSczKfmIeSxu/view?usp=sharing)
+
+  `https://drive.google.com/file/d/1lhRRnIjhYxCUXr7gaCNtcSczKfmIeSxu/view?usp=sharing`
 - **Skenario yang Ditampilkan:**
   1. Menjalankan `npm start` dan memastikan server aktif.
   2. Membuka `/`, melakukan pencarian `zakat`, menambah modul baru (**berhasil**), lalu menghapusnya kembali.
