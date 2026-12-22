@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
-const config = require('./config');
+const config = require('./config/app');
 const logger = require('./middlewares/logger');
 const { securityHeaders } = require('./middlewares/securityHeaders');
 const routes = require('./routes');

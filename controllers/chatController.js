@@ -1,7 +1,7 @@
 // controllers/chatController.js
 const geminiService = require('../services/geminiService');
 const telegramService = require('../services/telegramService');
-const config = require('../config');
+const config = require('../config/app');
 const gemini = require('../config/gemini');
 
 // GET /chat — halaman AI Assistant

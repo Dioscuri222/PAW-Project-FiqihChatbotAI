@@ -19,7 +19,7 @@ module.exports = defineConfig({
         'services/**/*.js',
         'utils/**/*.js',
       ],
-      exclude: ['node_modules/**', 'tests/**', 'scripts/**', 'tugas/**', 'coverage/**'],
+      exclude: ['node_modules/**', 'tests/**', 'scripts/**', 'docs/**', 'coverage/**'],
     },
   },
 });

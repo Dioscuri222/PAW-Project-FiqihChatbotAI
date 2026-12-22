@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 const homeController = require('../../../controllers/homeController');
 const ProdukModel = require('../../../models/produkModel');
-const config = require('../../../config');
-const utils = require('../../../utils');
+const config = require('../../../config/app');
+const utils = require('../../../utils/formatter');
 const { sampleProdukList } = require('../../fixtures/produk');
 
 describe('controllers/homeController.js', () => {

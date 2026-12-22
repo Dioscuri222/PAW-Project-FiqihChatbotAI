@@ -3,9 +3,9 @@ const {
   formatRupiah,
   formatTanggal,
   formatLogTerminal,
-} = require('../../../utils');
+} = require('../../../utils/formatter');
 
-describe('utils/index.js', () => {
+describe('utils/formatter.js', () => {
   describe('formatRupiah', () => {
     it('memformat angka positif ke format Rupiah Indonesia', () => {
       expect(formatRupiah(85000)).toBe('Rp 85.000');

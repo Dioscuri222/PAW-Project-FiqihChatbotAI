@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 const chatController = require('../../../controllers/chatController');
 const geminiService = require('../../../services/geminiService');
-const config = require('../../../config');
+const config = require('../../../config/app');
 const gemini = require('../../../config/gemini');
 
 function createRes() {

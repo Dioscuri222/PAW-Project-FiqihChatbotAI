@@ -1,7 +1,7 @@
 // controllers/apiController.js
 // Menangani endpoint REST API status server dan CRUD katalog produk di PostgreSQL.
 const ProdukModel = require('../models/produkModel');
-const config = require('../config');
+const config = require('../config/app');
 const { sanitasiTeks } = require('../middlewares/validateProduk');
 
 // GET /api/status: mengembalikan info aplikasi, uptime, dan waktu server.

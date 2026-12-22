@@ -1,7 +1,7 @@
 // controllers/securityDemoController.js
 // Halaman praktikum lokal untuk mendemonstrasikan Sanitasi Input (before vs after)
 // dan perbandingan HTML Escaping EJS (<%= %> vs <%- %>).
-const config = require('../config');
+const config = require('../config/app');
 const { sanitasiTeks } = require('../middlewares/validateProduk');
 
 function escapeHtml(teks) {

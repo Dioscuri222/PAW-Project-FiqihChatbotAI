@@ -2,7 +2,7 @@
 // Seluruh komunikasi dengan Google Gemini + penyusunan System Instruction & context.
 const gemini = require('../config/gemini');
 const ChatModel = require('../models/chatModel');
-const { formatRupiah } = require('../utils');
+const { formatRupiah } = require('../utils/formatter');
 
 // Error khusus dengan HTTP status agar controller bisa membedakan error layanan AI (429/503/504) dari bug server.
 class AppError extends Error {

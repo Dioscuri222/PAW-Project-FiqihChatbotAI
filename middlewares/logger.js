@@ -2,8 +2,8 @@
 // Mencatat setiap HTTP request yang selesai ke terminal dan file logs/logger.md.
 const fs = require('fs');
 const path = require('path');
-const config = require('../config');
-const utils = require('../utils');
+const config = require('../config/app');
+const utils = require('../utils/formatter');
 
 const logPath = path.join(config.logDir, config.logFile);
 

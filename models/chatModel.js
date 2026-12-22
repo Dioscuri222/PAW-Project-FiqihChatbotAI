@@ -95,7 +95,7 @@ const ChatModel = {
     }
   },
 
-  // Potongan teks buku (chunk) dengan nomor halaman; skema ada di schema.sql.
+  // Potongan teks buku (chunk) dengan nomor halaman; skema ada di database/schema.sql.
   // Mengembalikan [] jika tabel fatwa_chunk belum dibuat.
   async searchChunks(message, limit = 5) {
     // Tambahkan bentuk tanpa awalan (berwudhu -> wudhu) agar pencarian lebih longgar
