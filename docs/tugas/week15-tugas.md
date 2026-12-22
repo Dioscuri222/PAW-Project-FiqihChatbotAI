@@ -10,7 +10,11 @@
   - Monitoring kesehatan & performa aplikasi (`/health`, `/ready`, `/api/metrics`, `X-Request-Id`).
   - Integrasi bot Telegram untuk notifikasi aktivitas chat dan command `/start`, `/katalog` (admin).
 - **Teknologi:** Node.js, Express.js, EJS, Tailwind CSS (CDN), PostgreSQL (`pg` + `pg_trgm`), Google Gemini API, Vitest, Supertest.
-- **Tangkapan Layar Aplikasi:** *(lampirkan screenshot halaman `/` dan `/chat` di folder `docs/tugas/screenshot-week15/` jika diperlukan)*
+- **Tangkapan Layar Aplikasi:**
+
+![Halaman Utama FiqihAI](screenshot-week15/01-halaman-utama.png)
+
+![Halaman Chat FiqihAI](screenshot-week15/02-halaman-chat.png)
 
 ---
 
@@ -86,7 +90,7 @@ Setelah Sesi Refactoring 1, Sesi Refactoring 2, dan penambahan monitoring (`util
 
 ## 5. Link Video End-to-End Testing
 
-- **Tautan Video:** `[ISI LINK YOUTUBE UNLISTED / GOOGLE DRIVE DI SINI]`
+- **Tautan Video:** https://drive.google.com/file/d/1lhRRnIjhYxCUXr7gaCNtcSczKfmIeSxu/view?usp=sharing
 - **Skenario yang Ditampilkan:**
   1. Menjalankan `npm start` dan memastikan server aktif.
   2. Membuka `/`, melakukan pencarian `zakat`, menambah modul baru (**berhasil**), lalu menghapusnya kembali.
@@ -99,17 +103,19 @@ Setelah Sesi Refactoring 1, Sesi Refactoring 2, dan penambahan monitoring (`util
 ## 6. Konfigurasi dan Hasil Load Testing
 
 - **Script:** `scripts/loadTest.js` (`npm run test:load`)
-- **Target URL:** `http://127.0.0.1:3099` (server nyata + PostgreSQL lokal)
+- **Target URL:** `http://localhost:3000` (server nyata + PostgreSQL lokal)
 - **Jumlah Request:** `200` per endpoint
 - **Concurrency:** `20`
 
 | Endpoint | p50 | p95 | p99 | RPS | HTTP Status |
 |---|---|---|---|---|---|
-| `/health` | 32.77 ms | 47.35 ms | 62.63 ms | 511.78 | 200: 200 |
-| `/` | 156.03 ms | 233.09 ms | 819.24 ms | 113.86 | 200: 200 |
-| `/api/produk` | 32.64 ms | 38.12 ms | 40.02 ms | 592.8 | 200: 200 |
+| `/health` | 23.94 ms | 55.32 ms | 65.36 ms | 575.76 | 200: 200 |
+| `/` | 176.17 ms | 329.62 ms | 1030.89 ms | 98.22 | 200: 200 |
+| `/api/produk` | 28.6 ms | 35.12 ms | 36.42 ms | 683.23 | 200: 200 |
 
-Snapshot `GET /api/metrics` tepat setelah load test selesai:
+![Hasil Load Testing npm run test:load](screenshot-week15/03-load-test.png)
+
+Snapshot `GET /api/metrics` dari verifikasi sebelumnya (`http://127.0.0.1:3099`, 200 request/endpoint, concurrency 20):
 - `totalRequests`: `602` (`2` request awal `/health` & `/ready` + `600` request load test)
 - `error5xx`: `0`
 - `latencyMs`: `p50: 14.62 ms`, `p95: 142.21 ms`, `p99: 783.96 ms`
@@ -128,7 +134,7 @@ Rekapitulasi berdasarkan hasil load testing dan pengujian E2E nyata:
 | `5xx` | `0` | Tidak ada server error |
 | Timeout | `0` | Tidak ada request melewati batas waktu `10.000 ms` |
 
-**Kesimpulan Analisis:** Seluruh pengujian beban pada 3 endpoint aman berjalan tanpa error (`0` status 5xx, `0` timeout). Latensi `p99` tertinggi berada pada endpoint `/` (`819.24 ms`) karena melakukan query PostgreSQL sekaligus rendering template EJS; performa `/health` dan `/api/produk` stabil di bawah `65 ms` pada `p99`.
+**Kesimpulan Analisis:** Seluruh pengujian beban pada 3 endpoint aman berjalan tanpa error (`0` status 5xx, `0` timeout). Latensi `p99` tertinggi berada pada endpoint `/` (`1030.89 ms`) karena melakukan query PostgreSQL sekaligus rendering template EJS; performa `/health` dan `/api/produk` stabil di bawah `66 ms` pada `p99`.
 
 ---
 
