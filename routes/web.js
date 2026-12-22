@@ -4,6 +4,7 @@ const express = require('express');
 const homeController = require('../controllers/homeController');
 const chatController = require('../controllers/chatController');
 const securityDemoController = require('../controllers/securityDemoController');
+const monitoringController = require('../controllers/monitoringController');
 
 const router = express.Router();
 
@@ -15,6 +16,8 @@ function onlyNonProduction(req, res, next) {
   next();
 }
 
+router.get('/health', monitoringController.health);
+router.get('/ready', monitoringController.ready);
 router.get('/', homeController.index);
 router.get('/chat', chatController.page);
 router.get('/demo-keamanan', onlyNonProduction, securityDemoController.page);
